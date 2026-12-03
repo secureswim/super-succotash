@@ -1,0 +1,6 @@
+/lab/
+/models/
+/build/
+/results/
+/.venv/
+__pycache__/

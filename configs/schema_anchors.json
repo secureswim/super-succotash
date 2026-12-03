@@ -1,0 +1,44 @@
+{
+  "students": [
+    "student",
+    "students",
+    "CGPA",
+    "hostel",
+    "MTech",
+    "BTech",
+    "PhD"
+  ],
+  "departments": [
+    "department",
+    "departments",
+    "building"
+  ],
+  "faculty": [
+    "faculty",
+    "professor",
+    "professors",
+    "instructor",
+    "instructors",
+    "taught"
+  ],
+  "courses": [
+    "course",
+    "courses",
+    "credits"
+  ],
+  "offerings": [
+    "offering",
+    "offerings",
+    "semester",
+    "taught"
+  ],
+  "enrollments": [
+    "enrollment",
+    "enrollments",
+    "enrolled",
+    "grade",
+    "grades",
+    "registered",
+    "took"
+  ]
+}
