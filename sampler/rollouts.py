@@ -16,8 +16,11 @@ from environment.pruning import prune_schema
 
 @contextmanager
 def worker(args):
+    command = [args.sampler, args.model, str(args.threads), str(args.context)]
+    if args.adapter:
+        command.append(args.adapter)
     process = subprocess.Popen(
-        [args.sampler, args.model, str(args.threads), str(args.context)],
+        command,
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
     )
     stop = Event()
@@ -54,6 +57,13 @@ def worker(args):
         process.wait()
 
 
+def checksum(path):
+    if not path:
+        return None
+    with open(path, "rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 def collect(args):
     sqlkit, verifier = load_lab(args.lab)
     tasks = sqlkit.load_tasks(args.split)
@@ -64,8 +74,12 @@ def collect(args):
     if not tasks:
         raise ValueError("no tasks selected")
     anchors = json.loads(Path(args.anchors).read_text(encoding="utf-8")) if args.anchors else None
-    with open(args.model, "rb") as stream:
-        model_sha = hashlib.file_digest(stream, "sha256").hexdigest()
+    model_sha = checksum(args.model)
+    adapter_sha = checksum(args.adapter)
+    tokenizer = None
+    if args.hf_tokenizer:
+        from transformers import AutoTokenizer
+        tokenizer = AutoTokenizer.from_pretrained(args.hf_tokenizer, local_files_only=True)
     output = Path(args.output)
     partial = output.with_suffix(output.suffix + ".partial")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -77,8 +91,14 @@ def collect(args):
                 pruned = prune_schema(schema, task["question"], anchors)
                 messages[1]["content"] = messages[1]["content"].replace(schema, pruned, 1)
             seed = args.seed + index
-            result = request(dict(messages=messages, mode=args.mode, seed=seed,
-                                  max_tokens=args.max_tokens, count=args.count))
+            config = dict(messages=messages, mode=args.mode, seed=seed,
+                          max_tokens=args.max_tokens, count=args.count)
+            if tokenizer is not None:
+                config["prompt_ids"] = tokenizer.apply_chat_template(
+                    messages, tokenize=True, add_generation_prompt=True)
+                config["prompt_text"] = tokenizer.apply_chat_template(
+                    messages, tokenize=False, add_generation_prompt=True)
+            result = request(config)
             start = time.perf_counter()
             answers = result.pop("answers")
             texts = [a["text"] for a in answers]
@@ -88,10 +108,11 @@ def collect(args):
                        max_tokens=args.max_tokens, completions=texts, rewards=rewards,
                        token_ids=[a["ids"] for a in answers],
                        behavior_logprobs=[a["logprobs"] for a in answers], messages=messages,
-                       sampler=dict(model=Path(args.model).name, sha256=model_sha, quantization=args.quantization,
+                       sampler=dict(model=Path(args.model).name, sha256=model_sha, adapter_sha256=adapter_sha, quantization=args.quantization,
                                     temperature=1, top_k=0, top_p=1, min_p=0, repeat_penalty=1,
                                     round=args.round, seed=seed, mode=args.mode, count=args.count,
-                                    threads=args.threads, context=args.context, pruning=bool(anchors)),
+                                    threads=args.threads, context=args.context, pruning=bool(anchors),
+                                    prompt_source="hf" if tokenizer is not None else "gguf"),
                        **result)
             f.write(json.dumps(row) + "\n")
             f.flush()
@@ -100,22 +121,25 @@ def collect(args):
 
 
 def check(args):
-    with open(args.model, "rb") as f:
-        checksum = hashlib.file_digest(f, "sha256").hexdigest()
+    model_sha = checksum(args.model)
+    adapter_sha = checksum(args.adapter)
     worst = 0.0
     count = 0
     with open(args.rollouts, encoding="utf-8") as f, worker(args) as request:
         for line in f:
             row = json.loads(line)
             settings = row["sampler"]
-            if (settings["sha256"], settings["context"], settings["threads"]) != (
-                    checksum, args.context, args.threads):
+            if (settings["sha256"], settings.get("adapter_sha256"), settings["context"], settings["threads"]) != (
+                    model_sha, adapter_sha, args.context, args.threads):
                 raise ValueError("rescore requires the original model, context and thread count")
             # Replay in the original batch and task order. CPU kernels can produce
             # different logits for single-stream and batched shapes.
-            replay = request(dict(messages=row["messages"], forced_ids=row["token_ids"],
-                                  mode=settings["mode"], seed=settings["seed"],
-                                  count=settings["count"], max_tokens=row["max_tokens"]))
+            config = dict(messages=row["messages"], forced_ids=row["token_ids"],
+                          mode=settings["mode"], seed=settings["seed"],
+                          count=settings["count"], max_tokens=row["max_tokens"])
+            if settings.get("prompt_source") == "hf":
+                config["prompt_ids"] = row["prompt_ids"]
+            replay = request(config)
             if replay["prompt_ids"] != row["prompt_ids"]:
                 raise ValueError("prompt tokenization changed before rescoring")
             for answer, logged in zip(replay["answers"], row["behavior_logprobs"], strict=True):
@@ -135,6 +159,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--sampler", required=True)
     p.add_argument("--model", required=True)
+    p.add_argument("--adapter", help="converted GGUF LoRA adapter")
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--context", type=int, default=4096)
     subs = p.add_subparsers(dest="command", required=True)
@@ -151,6 +176,7 @@ def main():
     run.add_argument("--seed", type=int, default=42)
     run.add_argument("--limit", type=int)
     run.add_argument("--anchors")
+    run.add_argument("--hf-tokenizer", help="local HF snapshot for exact chat-template tokens")
     c1 = subs.add_parser("check")
     c1.add_argument("rollouts")
     c1.add_argument("--check-count", type=int, default=20)

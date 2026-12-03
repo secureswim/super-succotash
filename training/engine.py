@@ -23,20 +23,23 @@ def completion_logprobs(model, row, device):
     return [logprobs[i, :len(answer)] for i, answer in enumerate(answers)]
 
 
-def prepass(model, rows, device, reference_context):
+def prepass(model, rows, device, reference_context, same_reference=False):
     """Cache fixed round-start and adapter-disabled reference probabilities."""
     with torch.no_grad():
         old = [completion_logprobs(model, row, device) for row in rows]
+        if same_reference:
+            return old, old
         with reference_context():
             reference = [completion_logprobs(model, row, device) for row in rows]
     return old, reference
 
 
-def train(model, rows, objective, device, reference_context, *, epochs, lr, cap):
+def train(model, rows, objective, device, reference_context, *, epochs, lr, cap, scores=None, same_reference=False):
     if not rows:
         raise ValueError("no usable training batches")
     model.eval()  # Deterministic probability ratios during both passes.
-    old, reference = prepass(model, rows, device, reference_context)
+    old, reference = scores if scores is not None else prepass(
+        model, rows, device, reference_context, same_reference)
     optim = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr)
     for epoch in range(epochs):
         for step, (row, previous, ref) in enumerate(zip(rows, old, reference, strict=True)):

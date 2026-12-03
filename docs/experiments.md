@@ -1,0 +1,73 @@
+# Training and evaluation
+
+Use the pinned checkpoint, matched GGUF, and validated round-0 data from
+[pre-GPU setup](pre-gpu.md). The shell commands run from the repository root.
+Set the cluster account and reservation to your current allocation.
+
+## Round 1
+
+Submit the teacher-forced prepass once. After it produces `results/scores0.json`,
+submit each objective from the same base with that score cache.
+
+```sh
+sbatch slurm/train.sbatch --config configs/bhaskera.yaml \
+  --rollouts results/round0.jsonl --prepass-output results/scores0.json
+sbatch slurm/train.sbatch --objective dpo --config configs/bhaskera.yaml \
+  --rollouts results/round0.jsonl --pairs results/pairs0.jsonl \
+  --score-cache results/scores0.json --output results/dpo-r1
+for objective in corrected naive; do
+  sbatch slurm/train.sbatch --objective "$objective" --config configs/bhaskera.yaml \
+    --rollouts results/round0.jsonl --score-cache results/scores0.json \
+    --output "results/${objective}-r1"
+done
+```
+
+## Adapter conversion and C5
+
+Copy the trained PEFT adapter to the CPU machine. Convert it using the pinned
+llama.cpp checkout and the exact base snapshot used for the GGUF.
+
+```sh
+python /path/to/llama.cpp/convert_lora_to_gguf.py --base /path/to/snapshot \
+  --outfile models/corrected-r1.gguf results/corrected-r1
+python -m evaluation.roundtrip --hf /path/to/snapshot --peft results/corrected-r1 \
+  --sampler build/ldls_sampler --model models/round0-q4_k_m.gguf --adapter models/corrected-r1.gguf
+```
+
+C5 compares greedy token sequences across 20 training prompts and teacher-forces
+the same fixed gold SQL continuations in both engines for perplexity.
+
+## Round 2
+
+Select the round-1 starting policy using training-side validation. Produce
+fresh rollouts from its adapter by supplying `--adapter` to the sampler and
+`--round 1` to `collect`. Mine DPO pairs from the fresh rollouts. Generate one
+prepass for fresh and stale groups together by passing both paths to
+`--rollouts` and the chosen PEFT adapter to `--initial-adapter`.
+
+Train iterative DPO with the fresh rollout and pair files, and corrected B2
+with both rollout files. Keep the same `--initial-adapter` and `--reference`
+settings in prepass and training. The default `--reference base` anchors the
+new round to the original base. Use `--reference initial` to compare the
+round-start policy as the reference. Vary `--cap` for a clipping ablation.
+
+Run `python -m evaluation.off_policy --rollouts results/round0.jsonl --score-cache
+results/scores0.json --token-csv results/round0-gap.csv` to generate the token
+log-ratio histogram inputs and truncation fraction. Supply the round-2 score
+cache for sequence-level stale-data ESS under the round-1 policy.
+
+## Held-out evaluation
+
+For each of the six policies, collect the held-out split twice, eight samples
+per task in each wave. Use different seeds such as 42 and 10042. Use the same
+prompt, quantization, and sampling settings across all six models, with
+`--adapter` set to the relevant GGUF adapter for trained policies. Pass the
+matching HF snapshot with `--hf-tokenizer` in every collection.
+
+```sh
+python -m evaluation.pass_at_k results/base-eval-1.jsonl results/base-eval-2.jsonl
+```
+
+The evaluator checks that both waves cover all held-out tasks, have distinct
+per-task seeds, and come from the same checkpoint. It reports the unbiased
+pass@1 and pass@8 estimates from 16 samples.

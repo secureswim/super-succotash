@@ -10,6 +10,7 @@ from torch import nn
 
 from training.data import dpo_batches, load_groups
 from training.engine import train
+from training.scores import load_cache, score_identity, write_cache
 
 
 class TinyPolicy(nn.Module):
@@ -33,16 +34,26 @@ def smoke_rows(objective):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--objective", choices=("dpo", "corrected", "naive"), required=True)
+    parser.add_argument("--objective", choices=("dpo", "corrected", "naive"))
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--config")
-    parser.add_argument("--rollouts")
+    parser.add_argument("--rollouts", nargs="+")
     parser.add_argument("--pairs")
     parser.add_argument("--output")
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--lr", type=float, default=2e-5)
     parser.add_argument("--cap", type=float, default=2)
+    parser.add_argument("--prepass-output")
+    parser.add_argument("--score-cache")
+    parser.add_argument("--initial-adapter")
+    parser.add_argument("--reference", choices=("base", "initial"), default="base")
     args = parser.parse_args()
+    if not args.prepass_output and not args.objective:
+        parser.error("training requires --objective")
+    if args.prepass_output and any((args.smoke, args.objective, args.score_cache)):
+        parser.error("prepass takes rollout groups independently of any training objective")
+    scores = None
+    same_reference = args.reference == "initial" or not args.initial_adapter
     torch.manual_seed(42)
     if args.smoke:
         rows = smoke_rows(args.objective)
@@ -53,16 +64,31 @@ def main():
         from bhaskera.config import load_config
         from bhaskera.models import build_model
 
-        if not all((args.config, args.rollouts, args.output)) or (args.objective == "dpo" and not args.pairs):
+        if not all((args.config, args.rollouts, args.output or args.prepass_output)) or (args.objective == "dpo" and not args.pairs):
             parser.error("training requires --config, --rollouts, --output and --pairs for DPO")
-        rows = load_groups(args.rollouts)
+        rows = [row for path in args.rollouts for row in load_groups(path)]
         if args.objective == "dpo":
             rows = list(dpo_batches(rows, args.pairs))
         device = torch.device("cuda")
         model, _ = build_model(load_config(args.config), device)
+        if args.initial_adapter:
+            from peft import set_peft_model_state_dict
+            from peft.utils.save_and_load import load_peft_weights
+
+            weights = load_peft_weights(args.initial_adapter, device=str(device))
+            loaded = set_peft_model_state_dict(model, weights)
+            if loaded.unexpected_keys or any("lora_" in name for name in loaded.missing_keys):
+                raise ValueError("initial adapter does not match configured LoRA modules")
         reference_context = model.disable_adapter
+        identity = score_identity(args.config, args.initial_adapter, args.reference)
+        if args.prepass_output:
+            write_cache(model, rows, device, reference_context, same_reference, identity, args.prepass_output)
+            return
+        if args.score_cache:
+            scores = load_cache(args.score_cache, rows, device, identity)
     for metrics in train(model, rows, args.objective, device, reference_context,
-                         epochs=1 if args.smoke else args.epochs, lr=args.lr, cap=args.cap):
+                         epochs=1 if args.smoke else args.epochs, lr=args.lr, cap=args.cap, scores=scores,
+                         same_reference=same_reference):
         print(json.dumps(metrics), flush=True)
     if not args.smoke:
         model.save_pretrained(Path(args.output))

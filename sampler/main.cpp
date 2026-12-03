@@ -49,6 +49,7 @@ struct Distribution {
 class Sampler {
     static constexpr int batch_capacity = 512;
     std::unique_ptr<llama_model, decltype(&llama_model_free)> model{nullptr, llama_model_free};
+    std::unique_ptr<llama_adapter_lora, decltype(&llama_adapter_lora_free)> adapter{nullptr, llama_adapter_lora_free};
     std::unique_ptr<llama_context, decltype(&llama_free)> ctx{nullptr, llama_free};
     const llama_vocab * vocab;
     llama_batch batch;
@@ -120,7 +121,7 @@ class Sampler {
     }
 
 public:
-    Sampler(const char * path, int threads, int capacity) {
+    Sampler(const char * path, int threads, int capacity, const char * adapter_path) {
         auto mp = llama_model_default_params();
         mp.n_gpu_layers = 0;
         model.reset(llama_model_load_from_file(path, mp));
@@ -135,6 +136,14 @@ public:
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
         ctx.reset(llama_init_from_model(model.get(), cp));
         require(bool(ctx), "context initialization failed");
+        if (adapter_path) {
+            adapter.reset(llama_adapter_lora_init(model.get(), adapter_path));
+            require(bool(adapter), "could not load LoRA adapter");
+            auto * handle = adapter.get();
+            float scale = 1.0f;
+            require(llama_set_adapters_lora(ctx.get(), &handle, 1, &scale) == 0,
+                    "could not attach LoRA adapter");
+        }
         batch = llama_batch_init(batch_capacity, 0, 1);
     }
     ~Sampler() { llama_batch_free(batch); }
@@ -143,11 +152,17 @@ public:
         const auto start = Clock::now();
         batch.n_tokens = 0;
         const auto mem = llama_get_memory(ctx.get());
-        const std::string rendered = render(req.at("messages"));
-        const Tokens prompt = tokenize(rendered);
+        const std::string rendered = req.contains("prompt_ids") ? req.value("prompt_text", "") :
+                                     render(req.at("messages"));
+        const Tokens prompt = req.contains("prompt_ids") ? req.at("prompt_ids").get<Tokens>() :
+                                                         tokenize(rendered);
+        require(!prompt.empty(), "empty prompt");
+        for (auto token : prompt) require(token >= 0 && token < llama_vocab_n_tokens(vocab),
+                                          "prompt token out of vocabulary");
         const int limit = req.at("max_tokens");
         const int count = req.value("count", 8);
         const bool shared = req.at("mode") == "shared";
+        const bool greedy = req.value("greedy", false);
         const auto forced = req.value("forced_ids", std::vector<Tokens>{});
         require(forced.empty() || int(forced.size()) == count, "wrong number of forced completions");
         for (const auto & ids : forced) {
@@ -196,7 +211,14 @@ public:
                     if (rows[i] < 0) continue;
                     Distribution p(llama_get_logits_ith(ctx.get(), rows[i]), llama_vocab_n_tokens(vocab));
                     const Tokens * replay = forced.empty() ? nullptr : &forced[shared ? i : run];
-                    int token = replay ? replay->at(step) : p.sample(rng);
+                    int token;
+                    if (replay) {
+                        token = replay->at(step);
+                    } else if (greedy) {
+                        token = int(std::max_element(p.logits, p.logits + p.size) - p.logits);
+                    } else {
+                        token = p.sample(rng);
+                    }
                     ids[i].push_back(token);
                     lps[i].push_back(p.logprob(token));
                     if (llama_vocab_is_eog(vocab, token)) {
@@ -247,13 +269,13 @@ public:
 };
 
 int main(int argc, char ** argv) {
-    if (argc != 4) {
-        std::cerr << "usage: ldls_sampler MODEL THREADS CONTEXT\n";
+    if (argc != 4 && argc != 5) {
+        std::cerr << "usage: ldls_sampler MODEL THREADS CONTEXT [ADAPTER]\n";
         return 2;
     }
     llama_backend_init();
     try {
-        Sampler sampler(argv[1], std::stoi(argv[2]), std::stoi(argv[3]));
+        Sampler sampler(argv[1], std::stoi(argv[2]), std::stoi(argv[3]), argc == 5 ? argv[4] : nullptr);
         for (std::string line; std::getline(std::cin, line);) {
             auto req = json::parse(line);
             auto out = req.contains("ids") ? sampler.rescore(req) : sampler.generate(req);

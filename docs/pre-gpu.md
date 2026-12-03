@@ -27,7 +27,7 @@ tools enabled. Install that checkout's GGUF conversion dependencies.
 python scripts/prepare_model.py --hf /path/to/snapshot --llama-source /path/to/llama.cpp \
   --quantizer /path/to/llama-quantize --output models/round0-q4_k_m.gguf
 python -m sampler.rollouts --sampler ./build/ldls_sampler --model models/round0-q4_k_m.gguf \
-  collect --limit 3 --output results/pilot.jsonl
+  collect --hf-tokenizer /path/to/snapshot --limit 3 --output results/pilot.jsonl
 python scripts/check_prompt.py --hf /path/to/snapshot --rollouts results/pilot.jsonl
 python -m sampler.rollouts --sampler ./build/ldls_sampler --model models/round0-q4_k_m.gguf \
   check results/pilot.jsonl
