@@ -51,7 +51,11 @@ files with `python -m benchmarks.summarize NAIVE SHARED PRUNED`. The schema
 anchors are a question-only heuristic. Compare verifier reward and active KV
 with full prompts before selecting a training configuration. Run the timing
 sweep in performance mode on AC power and pin to performance cores on hybrid
-Intel hosts. Record the hardware and STREAM data from Project 1.
+Intel hosts. Record the hardware and STREAM data from Project 1. On the same machine and
+thread configuration, pass its measured STREAM bandwidth and the GGUF file
+size in bytes as `--bandwidth-gbps` and `--weight-bytes`. The weights-only
+roofline uses one weight read per decode step as an approximation. It excludes
+compute, KV traffic and sampling overhead.
 
 After the pilot, collect the training split without a limit for round 0.
 Use the supplied calibration and pair mining scripts from inside `lab/`.
