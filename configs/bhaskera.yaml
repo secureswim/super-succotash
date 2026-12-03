@@ -1,0 +1,16 @@
+# Replace model.name with the exact local HF snapshot used to build the GGUF.
+model:
+  name: models/llama-3.2-1b-instruct
+  dtype: bfloat16
+  quantization: qlora
+  fused_linear_ce: false
+  use_liger_kernel: false
+lora:
+  enabled: true
+  r: 16
+  alpha: 32
+  dropout: 0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+training:
+  distributed:
+    strategy: ddp

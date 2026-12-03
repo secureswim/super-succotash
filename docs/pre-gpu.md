@@ -80,3 +80,18 @@ tiny model. The GPU entry point takes a Bhaskera YAML and rollout JSONL, and
 takes a mined pairs JSONL for DPO. It caches teacher-forced log-probabilities
 before the optimizer loop and writes the PEFT adapter on completion. Use
 separate output paths for each objective.
+
+
+Use `configs/bhaskera.yaml` as a starting point and set its model directory
+to the exact snapshot used by `scripts/prepare_model.py`. After verification,
+an example submission for corrected policy gradient is:
+
+```sh
+sbatch --account=nsmext --reservation=bhaskera slurm/train.sbatch \
+  --objective corrected --config configs/bhaskera.yaml \
+  --rollouts results/round0.jsonl --output results/corrected-r1
+```
+
+Use the current course allocation details when submitting. DPO additionally
+requires `--pairs results/pairs0.jsonl`. Record each allocation in
+`gpu_budget.csv`.
