@@ -6,6 +6,9 @@ import json
 from pathlib import Path
 import subprocess
 import time
+from threading import Event, Thread
+
+import psutil
 
 from environment.campus import load_lab
 from environment.pruning import prune_schema
@@ -17,6 +20,21 @@ def worker(args):
         [args.sampler, args.model, str(args.threads), str(args.context)],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
     )
+    stop = Event()
+    rss = [0]
+
+    def monitor():
+        child = psutil.Process(process.pid)
+        while not stop.is_set():
+            try:
+                memory = child.memory_info()
+                rss[0] = max(rss[0], getattr(memory, "peak_wset", memory.rss))
+            except psutil.NoSuchProcess:
+                return
+            stop.wait(0.05)
+
+    monitor_thread = Thread(target=monitor, daemon=True)
+    monitor_thread.start()
     try:
         def request(value):
             process.stdin.write(json.dumps(value) + "\n")
@@ -24,9 +42,13 @@ def worker(args):
             line = process.stdout.readline()
             if not line:
                 raise RuntimeError("llama.cpp worker exited without a result")
-            return json.loads(line)
+            result = json.loads(line)
+            result["peak_rss_bytes"] = rss[0]
+            return result
         yield request
     finally:
+        stop.set()
+        monitor_thread.join()
         process.stdin.close()
         process.stdout.close()
         process.wait()
@@ -89,8 +111,15 @@ def check(args):
             if (settings["sha256"], settings["context"], settings["threads"]) != (
                     checksum, args.context, args.threads):
                 raise ValueError("rescore requires the original model, context and thread count")
-            for ids, logged in zip(row["token_ids"], row["behavior_logprobs"], strict=True):
-                actual = request(dict(prompt_ids=row["prompt_ids"], ids=ids))["logprobs"]
+            # Replay in the original batch and task order. CPU kernels can produce
+            # different logits for single-stream and batched shapes.
+            replay = request(dict(messages=row["messages"], forced_ids=row["token_ids"],
+                                  mode=settings["mode"], seed=settings["seed"],
+                                  count=settings["count"], max_tokens=row["max_tokens"]))
+            if replay["prompt_ids"] != row["prompt_ids"]:
+                raise ValueError("prompt tokenization changed before rescoring")
+            for answer, logged in zip(replay["answers"], row["behavior_logprobs"], strict=True):
+                actual = answer["logprobs"]
                 worst = max(worst, *(abs(a - b) for a, b in zip(actual, logged, strict=True)))
                 count += 1
                 if count == args.check_count:

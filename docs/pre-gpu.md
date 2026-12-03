@@ -36,7 +36,11 @@ python -m sampler.rollouts --sampler ./build/ldls_sampler --model models/round0-
 On Windows use the executable produced by the selected generator. The rollout
 file records the exact messages, prompt and completion IDs, sampled
 log-probabilities, per-task seed, model checksum, rewards, and timings.
-Temperature is 1 and sampling uses the full softmax.
+Temperature is 1 and sampling uses the full softmax. Install
+`requirements-cpu.txt` for RSS measurements and training checks. C1 forces
+the saved IDs through llama.cpp in original batch order, following the same
+prefix cache reuse and batch shapes as generation. Replaying the completions
+one at a time changes the CPU kernel shapes and can change the logits.
 
 ## Benchmark and round 0
 

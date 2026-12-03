@@ -148,10 +148,18 @@ public:
         const int limit = req.at("max_tokens");
         const int count = req.value("count", 8);
         const bool shared = req.at("mode") == "shared";
+        const auto forced = req.value("forced_ids", std::vector<Tokens>{});
+        require(forced.empty() || int(forced.size()) == count, "wrong number of forced completions");
+        for (const auto & ids : forced) {
+            require(!ids.empty() && int(ids.size()) <= limit, "invalid forced completion length");
+            for (auto token : ids) require(token >= 0 && token < llama_vocab_n_tokens(vocab),
+                                          "forced token out of vocabulary");
+        }
         require(count >= 1 && count <= 8 && limit >= 1, "invalid count or max_tokens");
         const int prompt_size = int(prompt.size());
         require(prompt_size + count * limit <= int(llama_n_ctx(ctx.get())), "KV context too small");
         int tokens_prefilled = 0;
+        size_t prompt_state_bytes = 0;
         int reused = 0;
         double prefill_time = 0;
         double decode_time = 0;
@@ -181,21 +189,24 @@ public:
                 for (int i = 0; i < width; ++i) llama_memory_seq_cp(mem, 0, i + 1, 0, -1);
             }
             prefill_time += seconds(prefill_start);
+            if (run == 0) prompt_state_bytes = llama_state_seq_get_size(ctx.get(), 0);
             auto decode_start = Clock::now();
             for (int step = 0; step < limit; ++step) {
                 for (int i = 0; i < width; ++i) {
                     if (rows[i] < 0) continue;
                     Distribution p(llama_get_logits_ith(ctx.get(), rows[i]), llama_vocab_n_tokens(vocab));
-                    int token = p.sample(rng);
+                    const Tokens * replay = forced.empty() ? nullptr : &forced[shared ? i : run];
+                    int token = replay ? replay->at(step) : p.sample(rng);
                     ids[i].push_back(token);
                     lps[i].push_back(p.logprob(token));
                     if (llama_vocab_is_eog(vocab, token)) {
+                        require(!replay || step + 1 == int(replay->size()), "forced tokens follow EOG");
                         rows[i] = -1;
                         continue;
                     }
                     texts[i] += piece(token);
-                    rows[i] = batch.n_tokens;
-                    if (step + 1 < limit) add(token, prompt_size + step, shared ? i + 1 : 0, true);
+                    rows[i] = replay && step + 1 == int(replay->size()) ? -1 : batch.n_tokens;
+                    if (rows[i] >= 0 && step + 1 < limit) add(token, prompt_size + step, shared ? i + 1 : 0, true);
                 }
                 if (!batch.n_tokens) break;
                 decode();
@@ -207,6 +218,7 @@ public:
         }
         return {{"prompt_ids", prompt}, {"prompt_text", rendered}, {"answers", completions},
                 {"prefill_tokens", tokens_prefilled}, {"prefill_s", prefill_time},
+                {"prompt_state_bytes", prompt_state_bytes},
                 {"decode_s", decode_time}, {"total_s", seconds(start)}};
     }
 

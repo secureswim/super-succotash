@@ -35,11 +35,11 @@ def policy_gradient(current, old, behavior, reference, rewards, *,
         delta = ref.detach() - now
         kl = delta.expm1() - delta
         surrogate = torch.minimum(ratio * a, bounded * a)
-        objectives.append((-weight * surrogate + beta * kl).mean())
+        objectives.append((-weight * surrogate + beta * kl).sum())
         clips.append((bounded != ratio).float().mean())
         weights.append(weight.mean())
         kls.append(kl.mean())
-    return torch.stack(objectives).mean(), {
+    return torch.stack(objectives).sum() / sum(item.numel() for item in current), {
         name: torch.stack(values).detach().mean().item()
         for name, values in (("clip_fraction", clips), ("mean_weight", weights), ("kl", kls))
     }
