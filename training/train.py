@@ -100,7 +100,7 @@ def main():
             scores = load_cache(args.score_cache, rows, device, identity)
     for metrics in train(model, rows, args.objective, device, reference_context,
                          epochs=1 if args.smoke else args.epochs, lr=args.lr, cap=args.cap, scores=scores,
-                         same_reference=same_reference):
+                         same_reference=same_reference, check_initial_policy=not args.initial_adapter):
         print(json.dumps(metrics), flush=True)
     if not args.smoke:
         model.save_pretrained(Path(args.output))

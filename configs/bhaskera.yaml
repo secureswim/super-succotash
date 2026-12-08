@@ -2,7 +2,7 @@
 model:
   name: models/llama-3.2-1b-instruct
   dtype: bfloat16
-  quantization: qlora
+  quantization: none
   fused_linear_ce: false
   use_liger_kernel: false
 lora:

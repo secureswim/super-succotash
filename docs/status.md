@@ -56,9 +56,18 @@ with finite losses. These figures describe training behavior.
 All three PEFT adapters were retrieved to `results/{dpo,corrected,naive}-r1/`
 and converted to `models/{dpo,corrected,naive}-r1.gguf`. On an eight-task
 training-side pilot with four completions per task, DPO scored **17/32** and
-corrected B2 scored **7/32**. This provisionally selects DPO for the fresh
-rollouts from the existing Round 1 runs. C5 was interrupted before it wrote a
-result. The full fresh rollout has yet to start.
+corrected B2 scored **7/32**. This is a historical comparison of the original
+adapters. Selection for the fresh rollouts will use the revised Round 1 runs.
+C5 was interrupted before it wrote a result. The full fresh rollout has yet to
+start.
+
+The audit found a first-step DPO margin of `-0.0687994`, corrected B2 clipping of
+`19.59%`, and naive B2 clipping of `18.67%` in the original jobs. Corrected B2 and
+DPO saw a BF16 reference and an NF4 current policy. The updated config uses BF16
+LoRA and needs a new score cache. The naive objective still uses CPU behavior
+probabilities in its clipping ratio. Policy-gradient training now filters
+uniform-reward groups. This keeps 86 of the original 212 groups, including when
+the same filter runs on mixed fresh and stale inputs.
 
 ## Open calibration issue
 

@@ -1,4 +1,6 @@
 """Teacher-forced training on previously sampled completion tokens."""
+import warnings
+
 import torch
 
 from training.losses import dpo, policy_gradient
@@ -34,7 +36,8 @@ def prepass(model, rows, device, reference_context, same_reference=False):
     return old, reference
 
 
-def train(model, rows, objective, device, reference_context, *, epochs, lr, cap, scores=None, same_reference=False):
+def train(model, rows, objective, device, reference_context, *, epochs, lr, cap, scores=None,
+          same_reference=False, check_initial_policy=False):
     if not rows:
         raise ValueError("no usable training batches")
     model.eval()  # Deterministic probability ratios during both passes.
@@ -51,6 +54,13 @@ def train(model, rows, objective, device, reference_context, *, epochs, lr, cap,
                 rewards = torch.tensor(row["rewards"], device=device)
                 loss, metrics = policy_gradient(current, previous, behavior, ref, rewards,
                                                 naive=objective == "naive", cap=cap)
+            if check_initial_policy and epoch == 0 and step == 0:
+                gap = max((now.detach() - cached).abs().max().item()
+                          for now, cached in zip(current, previous, strict=True))
+                metrics["max_initial_logprob_gap"] = gap
+                if gap > 1e-3:
+                    warnings.warn(f"Initial policy differs from cached pi_old by up to {gap:.6g} log-probability",
+                                  stacklevel=2)
             optim.zero_grad()
             loss.backward()
             optim.step()

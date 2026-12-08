@@ -6,21 +6,23 @@ Set the cluster account and reservation to your current allocation.
 
 ## Round 1
 
-Submit the unquantized BF16 teacher-forced prepass once. After it produces
-`results/scores0.json`, submit each QLoRA objective from the same base checkpoint
-with that score cache. The BF16 and NF4 forwards can yield different token
-probabilities before the first optimizer step.
+Regenerate the unquantized BF16 teacher-forced cache after switching from NF4
+to BF16 LoRA. The cache fingerprint includes the YAML bytes. Train each
+objective from that same BF16 base with the new cache. Use new output paths to
+preserve the original cache and adapters. At step zero, check the logged
+`max_initial_logprob_gap`, the DPO margin and loss, and corrected B2 clipping.
+Naive B2 clips against the CPU behavior policy and can clip at step zero.
 
 ```sh
 sbatch slurm/train.sbatch --config configs/bhaskera.yaml \
-  --rollouts results/round0.jsonl --prepass-output results/scores0.json
+  --rollouts results/round0.jsonl --prepass-output results/scores0-bf16-lora.json
 sbatch slurm/train.sbatch --objective dpo --config configs/bhaskera.yaml \
   --rollouts results/round0.jsonl --pairs results/pairs0.jsonl \
-  --score-cache results/scores0.json --output results/dpo-r1
+  --score-cache results/scores0-bf16-lora.json --output results/dpo-r1-bf16
 for objective in corrected naive; do
   sbatch slurm/train.sbatch --objective "$objective" --config configs/bhaskera.yaml \
-    --rollouts results/round0.jsonl --score-cache results/scores0.json \
-    --output "results/${objective}-r1"
+    --rollouts results/round0.jsonl --score-cache results/scores0-bf16-lora.json \
+    --output "results/${objective}-r1-bf16"
 done
 ```
 
