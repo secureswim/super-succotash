@@ -45,7 +45,9 @@ the same fixed gold SQL continuations in both engines for perplexity.
 
 Select the round-1 starting policy using training-side validation. Produce
 fresh rollouts from its adapter by supplying `--adapter` to the sampler and
-`--round 1` to `collect`. Mine DPO pairs from the fresh rollouts. Generate one
+`--round 1` to `collect`. With no `--seed` override, training seed bases are
+`42` for Round 0 and `100042` for Round 1. The sampler records each task's
+actual seed. Mine DPO pairs from the fresh rollouts. Generate one
 prepass for fresh and stale groups together by passing both paths to
 `--rollouts` and the chosen PEFT adapter to `--initial-adapter`.
 
@@ -63,7 +65,8 @@ cache for sequence-level stale-data ESS under the round-1 policy.
 ## Held-out evaluation
 
 For each of the six policies, collect the held-out split twice, eight samples
-per task in each wave. Use different seeds such as 42 and 10042. Use the same
+per task in each wave. Set `--seed 1000042` and `--seed 1010042` for the two
+waves to keep their seed ranges distinct from training. Use the same
 prompt, quantization, and sampling settings across all six models, with
 `--adapter` set to the relevant GGUF adapter for trained policies. Pass the
 matching HF snapshot with `--hf-tokenizer` in every collection.

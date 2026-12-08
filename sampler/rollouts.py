@@ -73,6 +73,11 @@ def collect(args):
         tasks = tasks[:args.limit]
     if not tasks:
         raise ValueError("no tasks selected")
+    seed_base = args.seed
+    if seed_base is None:
+        seed_base = 42 + 100_000 * args.round
+        if args.split == "heldout":
+            seed_base += 1_000_000
     anchors = json.loads(Path(args.anchors).read_text(encoding="utf-8")) if args.anchors else None
     few_shot = None
     few_shot_sha = None
@@ -104,7 +109,7 @@ def collect(args):
                 if not content.endswith(question):
                     raise ValueError("few-shot prefix expects the campus SQL prompt layout")
                 messages[1]["content"] = content.removesuffix(question) + f"\n\n{few_shot}" + question
-            seed = args.seed + index
+            seed = seed_base + index
             config = dict(messages=messages, mode=args.mode, seed=seed,
                           max_tokens=args.max_tokens, count=args.count)
             if tokenizer is not None:
@@ -189,7 +194,7 @@ def main():
     run.add_argument("--count", type=int, default=8, choices=range(1, 9))
     run.add_argument("--max-tokens", type=int, default=384, choices=range(1, 385), metavar="1..384")
     run.add_argument("--quantization", default="Q4_K_M")
-    run.add_argument("--seed", type=int, default=42)
+    run.add_argument("--seed", type=int, help="override the seed base for this split and round")
     run.add_argument("--limit", type=int)
     run.add_argument("--anchors")
     run.add_argument("--few-shot", help="text examples inserted before each campus SQL question")
