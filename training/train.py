@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import torch
 from torch import nn
 
-from training.data import dpo_batches, load_groups
+from training.data import dpo_batches, filter_policy_groups, load_groups
 from training.engine import train
 from training.scores import load_cache, score_identity, write_cache
 
@@ -69,6 +69,10 @@ def main():
         rows = [row for path in args.rollouts for row in load_groups(path)]
         if args.objective == "dpo":
             rows = list(dpo_batches(rows, args.pairs))
+        elif args.objective in ("corrected", "naive"):
+            rows = filter_policy_groups(rows)
+            if not rows:
+                parser.error("policy-gradient training requires groups with mixed rewards")
         device = torch.device("cuda")
         config = load_config(args.config)
         if args.prepass_output:

@@ -24,6 +24,13 @@ def load_groups(path):
     return groups
 
 
+def filter_policy_groups(rows):
+    """Keep groups with nonzero reward variance before policy-gradient training."""
+    kept = [row for row in rows if len(set(row["rewards"])) > 1]
+    print(f"Policy-gradient calibration: kept {len(kept)} groups, dropped {len(rows) - len(kept)}", flush=True)
+    return kept
+
+
 def dpo_batches(groups, pair_path):
     if len({row["task_id"] for row in groups}) != len(groups):
         raise ValueError("DPO pairs require one rollout group per task")
