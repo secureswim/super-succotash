@@ -67,6 +67,11 @@ python tools/mine_pairs.py --env solutions/sql_env.py --rollouts ../results/roun
 
 If more than about 60% of groups have uniform rewards, revisit task tiers or
 use a shared few-shot block and regenerate. Keep held-out tasks out of those decisions.
+For a matched calibration pilot, add `--few-shot configs/campus_few_shot.md`
+to `collect`. Use the same base model, training task IDs, per-task seeds, and
+eight completions per task as the zero-shot pilot. Compare the uniform group
+fraction, mean reward, and available preference pairs. The examples are shared
+across prompts, and the rollout records their checksum and the actual messages.
 
 ## Training checks
 

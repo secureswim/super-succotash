@@ -14,7 +14,8 @@ def key(prompt_ids, completion_ids):
 
 
 def score_identity(config, adapter, reference):
-    fingerprint = hashlib.sha256(Path(config).read_bytes())
+    fingerprint = hashlib.sha256(b"unquantized-bfloat16\x00")
+    fingerprint.update(Path(config).read_bytes())
     if adapter:
         for name in ("adapter_config.json", "adapter_model.safetensors"):
             fingerprint.update((Path(adapter) / name).read_bytes())
@@ -40,7 +41,7 @@ def write_cache(model, rows, device, reference_context, same_reference, identity
 def load_cache(path, rows, device, identity):
     cache = json.loads(Path(path).read_text(encoding="utf-8"))
     if cache["identity"] != identity:
-        raise ValueError("score cache uses a different config, initial adapter, or reference")
+        raise ValueError("score cache does not match the BF16 prepass, config, initial adapter, or reference")
     old, reference = [], []
     for row in rows:
         previous, ref = [], []

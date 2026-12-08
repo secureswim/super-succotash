@@ -70,7 +70,15 @@ def main():
         if args.objective == "dpo":
             rows = list(dpo_batches(rows, args.pairs))
         device = torch.device("cuda")
-        model, _ = build_model(load_config(args.config), device)
+        config = load_config(args.config)
+        if args.prepass_output:
+            config.model.dtype = "bfloat16"
+            config.model.quantization = "none"
+        model, _ = build_model(config, device)
+        if args.prepass_output and (getattr(model, "is_loaded_in_4bit", False)
+                                   or getattr(model, "is_loaded_in_8bit", False)
+                                   or model.get_input_embeddings().weight.dtype != torch.bfloat16):
+            raise ValueError("the scoring prepass requires unquantized BF16 base weights")
         if args.initial_adapter:
             from peft import set_peft_model_state_dict
             from peft.utils.save_and_load import load_peft_weights

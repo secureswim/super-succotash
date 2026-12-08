@@ -6,8 +6,10 @@ Set the cluster account and reservation to your current allocation.
 
 ## Round 1
 
-Submit the teacher-forced prepass once. After it produces `results/scores0.json`,
-submit each objective from the same base with that score cache.
+Submit the unquantized BF16 teacher-forced prepass once. After it produces
+`results/scores0.json`, submit each QLoRA objective from the same base checkpoint
+with that score cache. The BF16 and NF4 forwards can yield different token
+probabilities before the first optimizer step.
 
 ```sh
 sbatch slurm/train.sbatch --config configs/bhaskera.yaml \

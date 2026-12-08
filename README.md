@@ -4,6 +4,8 @@ CPU rollout collection with llama.cpp and off-policy fine-tuning with Bhaskera.
 See the [pre-GPU walkthrough](docs/pre-gpu.md) for build, collection, verification,
 and CPU checks. The [experiment runbook](docs/experiments.md) covers scored
 prepasses, both training rounds, adapter conversion, C5, and held-out evaluation.
+See the [project status](docs/status.md) for the code map, verified results,
+calibration issue, and remaining work.
 
 | Planned owner | Workstream |
 | --- | --- |

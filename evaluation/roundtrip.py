@@ -4,10 +4,25 @@ import json
 import math
 
 import torch
+from transformers import StoppingCriteria
 
 from environment.campus import load_lab
 from sampler.rollouts import worker
 from training.engine import completion_logprobs
+
+
+class StopOnGreedyMismatch(StoppingCriteria):
+    """End generation once the two token sequences cannot match exactly."""
+
+    def __init__(self, prompt_length, expected):
+        self.prompt_length = prompt_length
+        self.expected = expected
+
+    def __call__(self, input_ids, scores, **kwargs):
+        index = input_ids.shape[1] - self.prompt_length - 1
+        if index >= len(self.expected):
+            return torch.ones(input_ids.shape[0], dtype=torch.bool, device=input_ids.device)
+        return input_ids[:, -1] != self.expected[index]
 
 
 def compare(model, tokenizer, request, sqlkit, tasks, limit):
@@ -18,11 +33,13 @@ def compare(model, tokenizer, request, sqlkit, tasks, limit):
         prompt = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True)
         result = request(dict(prompt_ids=prompt, mode="naive", seed=0, max_tokens=limit,
                               count=1, greedy=True))
+        gguf_ids = result["answers"][0]["ids"]
         tokens = torch.tensor([prompt])
         hf_ids = model.generate(input_ids=tokens, attention_mask=torch.ones_like(tokens),
                                 do_sample=False, max_new_tokens=limit,
+                                stopping_criteria=[StopOnGreedyMismatch(len(prompt), gguf_ids)],
                                 pad_token_id=tokenizer.eos_token_id)[0, len(prompt):].tolist()
-        matches += hf_ids == result["answers"][0]["ids"]
+        matches += hf_ids == gguf_ids
 
         # Both score the exact same fixed, verifier-backed SQL continuation.
         completion = tokenizer.encode(f"```sql\n{task['gold_sql']}\n```", add_special_tokens=False)

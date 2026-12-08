@@ -74,6 +74,14 @@ def collect(args):
     if not tasks:
         raise ValueError("no tasks selected")
     anchors = json.loads(Path(args.anchors).read_text(encoding="utf-8")) if args.anchors else None
+    few_shot = None
+    few_shot_sha = None
+    if args.few_shot:
+        block = Path(args.few_shot).read_bytes()
+        few_shot = block.decode("utf-8").strip()
+        if not few_shot:
+            raise ValueError("few-shot prefix is empty")
+        few_shot_sha = hashlib.sha256(block).hexdigest()
     model_sha = checksum(args.model)
     adapter_sha = checksum(args.adapter)
     tokenizer = None
@@ -90,6 +98,12 @@ def collect(args):
                 schema = sqlkit.schema_text()
                 pruned = prune_schema(schema, task["question"], anchors)
                 messages[1]["content"] = messages[1]["content"].replace(schema, pruned, 1)
+            if few_shot is not None:
+                question = f"\n\nQuestion: {task['question']}"
+                content = messages[1]["content"]
+                if not content.endswith(question):
+                    raise ValueError("few-shot prefix expects the campus SQL prompt layout")
+                messages[1]["content"] = content.removesuffix(question) + f"\n\n{few_shot}" + question
             seed = args.seed + index
             config = dict(messages=messages, mode=args.mode, seed=seed,
                           max_tokens=args.max_tokens, count=args.count)
@@ -114,6 +128,8 @@ def collect(args):
                                     threads=args.threads, context=args.context, pruning=bool(anchors),
                                     prompt_source="hf" if tokenizer is not None else "gguf"),
                        **result)
+            if few_shot_sha is not None:
+                row["sampler"]["few_shot_sha256"] = few_shot_sha
             f.write(json.dumps(row) + "\n")
             f.flush()
     partial.replace(output)
@@ -176,6 +192,7 @@ def main():
     run.add_argument("--seed", type=int, default=42)
     run.add_argument("--limit", type=int)
     run.add_argument("--anchors")
+    run.add_argument("--few-shot", help="text examples inserted before each campus SQL question")
     run.add_argument("--hf-tokenizer", help="local HF snapshot for exact chat-template tokens")
     c1 = subs.add_parser("check")
     c1.add_argument("rollouts")

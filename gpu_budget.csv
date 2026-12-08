@@ -1,1 +1,6 @@
 date,job_id,purpose,minutes,outcome
+2026-12-04,817618,Round 0 BF16 scoring prepass,2.9000,completed
+2026-12-04,817620,Round 1 DPO first attempt,1.9500,failed missing bitsandbytes
+2026-12-06,818434,Round 1 DPO,3.2833,completed
+2026-12-06,818436,Round 1 corrected B2,6.0833,completed
+2026-12-06,818437,Round 1 naive policy gradient,6.1333,completed

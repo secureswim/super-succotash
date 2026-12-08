@@ -2,5 +2,6 @@
 /models/
 /build/
 /results/
+/round1-adapters.tar.gz
 /.venv/
 __pycache__/
