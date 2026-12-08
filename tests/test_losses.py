@@ -8,6 +8,11 @@ from training.losses import advantages, dpo, policy_gradient
 
 class LossChecks(unittest.TestCase):
     def test_c2_bandit(self):
+        for best in (0, 4):
+            with self.subTest(best_action=best):
+                self.check_bandit(best)
+
+    def check_bandit(self, best):
         torch.manual_seed(42)
         behavior = torch.tensor([0.16, 0.18, 0.20, 0.22, 0.24])
         reference = torch.full((5,), -math.log(5))
@@ -16,20 +21,24 @@ class LossChecks(unittest.TestCase):
         optim = torch.optim.Adam([pg, preference], lr=0.07)
         for _ in range(240):
             actions = behavior.multinomial(8, replacement=True)
-            rewards = (actions == 4).float()
+            rewards = (actions == best).float()
             current = pg.log_softmax(0)[actions]
             loss, _ = policy_gradient(list(current[:, None]), list(current.detach()[:, None]),
                                       list(behavior.log()[actions, None]),
                                       list(reference[actions, None]), rewards)
-            chosen, rejected = actions.max(), actions.min()
-            values = preference.log_softmax(0)
-            pair_loss, _ = dpo(values[chosen], values[rejected], reference[chosen], reference[rejected])
+            winners = actions[rewards == 1]
+            losers = actions[rewards == 0]
+            if winners.numel() and losers.numel():
+                chosen, rejected = winners[0], losers[0]
+                values = preference.log_softmax(0)
+                pair_loss, _ = dpo(values[chosen], values[rejected], reference[chosen], reference[rejected])
+                loss = loss + pair_loss
             optim.zero_grad()
-            (loss + pair_loss).backward()
+            loss.backward()
             optim.step()
-        self.assertEqual(pg.argmax().item(), 4)
-        self.assertEqual(preference.argmax().item(), 4)
-        self.assertGreater(pg.softmax(0)[4].item(), 0.75)
+        self.assertEqual(pg.argmax().item(), best)
+        self.assertEqual(preference.argmax().item(), best)
+        self.assertGreater(pg.softmax(0)[best].item(), 0.75)
 
     def test_c3_identity(self):
         chosen = torch.tensor([-1., -2.])
