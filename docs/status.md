@@ -1,6 +1,6 @@
 # LDLS final project status
 
-Updated 8 December 2026. The base model is Llama 3.2 1B Instruct. We use
+Updated 9 December 2026. The base model is Llama 3.2 1B Instruct. We use
 llama.cpp Q4_K_M on the CPU, the Lecture 27 campus SQL verifier to score queries,
 and BHASKERA with QLoRA on Param Rudra.
 
@@ -93,12 +93,30 @@ The pilot covers two query templates and gives no evidence to adopt this prefix
 for production collection. Pilot output is in `results/few-shot-pilot-tier3.jsonl`
 and `results/few-shot-pilot-tier4.jsonl`.
 
+The broader audit used two matched prompt arms and two 40-task training mixes.
+The standard mix had 8, 9, 11, and 12 tasks across tiers 1–4 and covered all
+23 training templates. The retuned mix used 12, 13, 10, and 5. Both arms used
+eight samples per task and matching task seeds. All 212 original Round 0 rows
+had pruning disabled. The largest few-shot prompt plus all eight generations
+required 3,838 context tokens, within the 4,096-token limit.
+
+| Mix | Prompt | Uniform groups | Mean reward | Length-matched pairs |
+| --- | --- | ---: | ---: | ---: |
+| Standard | Zero-shot | 27/40 (67.5%) | 10.3% | 14 |
+| Standard | Few-shot | 31/40 (77.5%) | 7.5% | 13 |
+| Retuned | Zero-shot | 22/40 (55.0%) | 15.0% | 18 |
+| Retuned | Few-shot | 28/40 (70.0%) | 10.9% | 16 |
+
+Retuned zero-shot is the recommended setup for the next full CPU calibration.
+The pilot puts it two groups below 60%, so check the rate again on the full
+revised dataset before training. The per-tier counts and experiment manifest
+are in `results/calibration-audit-20261209/summary.csv` and `plan.json`.
+
 ## Remaining work
 
-1. Try a revised shared prefix or tier mix on a larger, template-diverse sample
-   from the training split. Compare uniform-group rate, mean reward, and pair
-   yield. If adopting a revised Round 0 dataset, regenerate the rollouts, pairs,
-   and score cache and train all three Round 1 methods on that dataset.
+1. Regenerate and calibrate Round 0 with the recommended zero-shot tier mix.
+   Mine its pairs and rerun the BF16 score prepass after approval. Train all
+   three Round 1 methods on the resulting dataset.
 2. Complete C5 for the selected adapter, recording greedy agreement and fixed-target
    perplexity. Collect the fresh rollouts and mine new pairs for Round 2. Score
    fresh and stale data under the new initial policy before training iterative
