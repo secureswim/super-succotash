@@ -69,6 +69,11 @@ probabilities in its clipping ratio. Policy-gradient training now filters
 uniform-reward groups. This keeps 86 of the original 212 groups, including when
 the same filter runs on mixed fresh and stale inputs.
 
+New HF prompts and C5 use the pinned chat-template date `26 Jul 2024`. The
+sampler records this date. The original Round 0 rows retain their saved prompt
+IDs and are still valid for training and replay. The prompt checker reads the
+rendered date from older rows when date metadata is absent.
+
 ## Open calibration issue
 
 The assignment suggests retuning tiers or adding shared few-shot examples when

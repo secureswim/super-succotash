@@ -6,7 +6,7 @@ import math
 import torch
 from transformers import StoppingCriteria
 
-from environment.campus import load_lab
+from environment.campus import CHAT_TEMPLATE_DATE, load_lab
 from sampler.rollouts import worker
 from training.engine import completion_logprobs
 
@@ -30,7 +30,8 @@ def compare(model, tokenizer, request, sqlkit, tasks, limit):
     hf_nll, gguf_nll, count = 0.0, 0.0, 0
     for task in tasks:
         messages = sqlkit.render_prompt(task)
-        prompt = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True)
+        prompt = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
+                                               date_string=CHAT_TEMPLATE_DATE)
         result = request(dict(prompt_ids=prompt, mode="naive", seed=0, max_tokens=limit,
                               count=1, greedy=True))
         gguf_ids = result["answers"][0]["ids"]

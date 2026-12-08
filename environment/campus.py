@@ -4,6 +4,9 @@ from pathlib import Path
 import sys
 
 
+CHAT_TEMPLATE_DATE = "26 Jul 2024"
+
+
 def load_lab(root):
     root = Path(root).resolve()
     sys.path.insert(0, str(root / "env"))

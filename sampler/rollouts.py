@@ -10,7 +10,7 @@ from threading import Event, Thread
 
 import psutil
 
-from environment.campus import load_lab
+from environment.campus import CHAT_TEMPLATE_DATE, load_lab
 from environment.pruning import prune_schema
 
 
@@ -114,9 +114,9 @@ def collect(args):
                           max_tokens=args.max_tokens, count=args.count)
             if tokenizer is not None:
                 config["prompt_ids"] = tokenizer.apply_chat_template(
-                    messages, tokenize=True, add_generation_prompt=True)
+                    messages, tokenize=True, add_generation_prompt=True, date_string=CHAT_TEMPLATE_DATE)
                 config["prompt_text"] = tokenizer.apply_chat_template(
-                    messages, tokenize=False, add_generation_prompt=True)
+                    messages, tokenize=False, add_generation_prompt=True, date_string=CHAT_TEMPLATE_DATE)
             result = request(config)
             start = time.perf_counter()
             answers = result.pop("answers")
@@ -135,6 +135,8 @@ def collect(args):
                        **result)
             if few_shot_sha is not None:
                 row["sampler"]["few_shot_sha256"] = few_shot_sha
+            if tokenizer is not None:
+                row["sampler"]["date_string"] = CHAT_TEMPLATE_DATE
             f.write(json.dumps(row) + "\n")
             f.flush()
     partial.replace(output)
