@@ -70,6 +70,8 @@ waves to keep their seed ranges distinct from training. Use the same
 prompt, quantization, and sampling settings across all six models, with
 `--adapter` set to the relevant GGUF adapter for trained policies. Pass the
 matching HF snapshot with `--hf-tokenizer` in every collection.
+Use the adopted prompt for all policies, including the base. If calibration
+selects the few-shot prefix, pass the same `--few-shot` file in both waves.
 
 ```sh
 python -m evaluation.pass_at_k results/base-eval-1.jsonl results/base-eval-2.jsonl
@@ -78,3 +80,9 @@ python -m evaluation.pass_at_k results/base-eval-1.jsonl results/base-eval-2.jso
 The evaluator checks that both waves cover all held-out tasks, have distinct
 per-task seeds, and come from the same checkpoint. It reports the unbiased
 pass@1 and pass@8 estimates from 16 samples.
+
+## Learning-rate ablation
+
+Keep `2e-5` for the main runs. For Analysis Q5, compare a separate run at
+`--lr 1e-4` while holding the training data, initialization, objectives, and
+evaluation seeds fixed.
