@@ -12,13 +12,16 @@ from training.train import TinyPolicy, smoke_rows
 
 
 class PipelineChecks(unittest.TestCase):
-    def test_score_cache_reuses_scores_for_pairs(self):
+    def test_score_cache_requires_the_exact_batch_shape(self):
         model = TinyPolicy()
         rows = smoke_rows("corrected")
         with tempfile.TemporaryDirectory() as temporary:
             target = Path(temporary) / "scores.json"
             write_cache(model, rows, torch.device("cpu"), nullcontext, True, "test", target)
             pair = dict(rows[0], token_ids=rows[0]["token_ids"][:2])
+            with self.assertRaises(ValueError):
+                load_cache(target, [pair], torch.device("cpu"), "test")
+            write_cache(model, [pair], torch.device("cpu"), nullcontext, True, "test", target)
             old, reference = load_cache(target, [pair], torch.device("cpu"), "test")
             self.assertEqual(len(old[0]), 2)
             torch.testing.assert_close(old[0][0], reference[0][0])
@@ -40,6 +43,10 @@ class PipelineChecks(unittest.TestCase):
         self.assertEqual(pass_at_k(16, 0, 8), 0)
         with self.assertRaises(ValueError):
             evaluate([[first], [first]], ["T"])
+        with self.assertRaises(ValueError):
+            evaluate([[first | {"rewards": [1] * 7}], [second | {"rewards": [0] * 9}]], ["T"])
+        with self.assertRaises(ValueError):
+            evaluate([[first], [second | {"rewards": [0.5] + [0] * 7}]], ["T"])
 
 
 if __name__ == "__main__":

@@ -41,6 +41,7 @@ def main():
     parser.add_argument("--pairs")
     parser.add_argument("--output")
     parser.add_argument("--epochs", type=int, default=2)
+    parser.add_argument("--max-steps", type=int, help="stop after this many optimizer updates")
     parser.add_argument("--lr", type=float, default=2e-5)
     parser.add_argument("--cap", type=float, default=2)
     parser.add_argument("--prepass-output")
@@ -48,10 +49,12 @@ def main():
     parser.add_argument("--initial-adapter")
     parser.add_argument("--reference", choices=("base", "initial"), default="base")
     args = parser.parse_args()
+    if args.max_steps is not None and args.max_steps < 1:
+        parser.error("--max-steps must be positive")
     if not args.prepass_output and not args.objective:
         parser.error("training requires --objective")
-    if args.prepass_output and any((args.smoke, args.objective, args.score_cache)):
-        parser.error("prepass takes rollout groups independently of any training objective")
+    if args.prepass_output and (args.smoke or args.score_cache or args.objective not in (None, "dpo")):
+        parser.error("prepass scores full groups or DPO pairs")
     scores = None
     same_reference = args.reference == "initial" or not args.initial_adapter
     torch.manual_seed(42)
@@ -92,15 +95,27 @@ def main():
             if loaded.unexpected_keys or any("lora_" in name for name in loaded.missing_keys):
                 raise ValueError("initial adapter does not match configured LoRA modules")
         reference_context = model.disable_adapter
-        identity = score_identity(args.config, args.initial_adapter, args.reference)
         if args.prepass_output:
-            write_cache(model, rows, device, reference_context, same_reference, identity, args.prepass_output)
+            identity = score_identity(args.config, args.initial_adapter, args.reference,
+                                      base_model=config.model.name)
+            if args.initial_adapter:
+                write_cache(model, rows, device, reference_context, same_reference, identity, args.prepass_output)
+            else:
+                with reference_context():
+                    write_cache(model, rows, device, reference_context, True, identity, args.prepass_output)
             return
         if args.score_cache:
-            scores = load_cache(args.score_cache, rows, device, identity)
+            identity = score_identity(args.config, args.initial_adapter, args.reference,
+                                      base_model=config.model.name)
+            legacy = None
+            if not args.initial_adapter:
+                legacy = score_identity(args.config, None, args.reference)
+            scores = load_cache(args.score_cache, rows, device, identity, legacy_identity=legacy)
+        elif args.initial_adapter:
+            raise ValueError("warm-start training requires a BF16 prepass cache")
     for metrics in train(model, rows, args.objective, device, reference_context,
                          epochs=1 if args.smoke else args.epochs, lr=args.lr, cap=args.cap, scores=scores,
-                         same_reference=same_reference, check_initial_policy=not args.initial_adapter):
+                         same_reference=same_reference, check_initial_policy=True, max_steps=args.max_steps):
         print(json.dumps(metrics), flush=True)
     if not args.smoke:
         model.save_pretrained(Path(args.output))

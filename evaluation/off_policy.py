@@ -6,16 +6,16 @@ import math
 from pathlib import Path
 
 from training.data import load_groups
-from training.scores import key
+from training.scores import score_batch
 
 
-def summarize(groups, scores, cap, csv_path=None):
+def summarize(groups, scores, cap, csv_path=None, *, batches=None):
+    cache = {"scores": scores} if batches is None else {"batches": batches}
     sequence_weights = []
     count = clipped = 0
     log_ratios = []
     for row in groups:
-        for ids, behavior in zip(row["token_ids"], row["behavior_logprobs"], strict=True):
-            old, _ = scores[key(row["prompt_ids"], ids)]
+        for (old, _), behavior in zip(score_batch(cache, row), row["behavior_logprobs"], strict=True):
             diffs = [a - b for a, b in zip(old, behavior, strict=True)]
             sequence_weights.append(sum(diffs))
             count += len(diffs)
@@ -44,8 +44,9 @@ def main():
     args = p.parse_args()
     if args.cap <= 0:
         p.error("cap must be positive")
-    scores = json.loads(Path(args.score_cache).read_text(encoding="utf-8"))["scores"]
-    print(json.dumps(summarize(load_groups(args.rollouts), scores, args.cap, args.token_csv), indent=2))
+    cache = json.loads(Path(args.score_cache).read_text(encoding="utf-8"))
+    print(json.dumps(summarize(load_groups(args.rollouts), cache.get("scores"), args.cap,
+                               args.token_csv, batches=cache.get("batches")), indent=2))
 
 
 if __name__ == "__main__":

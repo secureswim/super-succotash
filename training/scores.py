@@ -13,42 +13,63 @@ def key(prompt_ids, completion_ids):
     return hashlib.sha256(ids.encode()).hexdigest()
 
 
-def score_identity(config, adapter, reference):
+def batch_key(row):
+    return key(row["prompt_ids"], row["token_ids"])
+
+
+def score_identity(config, adapter, reference, *, base_model=None):
     fingerprint = hashlib.sha256(b"unquantized-bfloat16\x00")
     fingerprint.update(Path(config).read_bytes())
     if adapter:
         for name in ("adapter_config.json", "adapter_model.safetensors"):
             fingerprint.update((Path(adapter) / name).read_bytes())
     fingerprint.update(reference.encode())
+    if base_model is not None:
+        root = Path(base_model)
+        weights = sorted([*root.glob("*.safetensors"), *root.glob("pytorch_model*.bin")])
+        if not weights:
+            raise ValueError("score caches require the exact local base checkpoint")
+        for path in [root / "config.json", *weights]:
+            with path.open("rb") as source:
+                fingerprint.update(path.name.encode())
+                fingerprint.update(hashlib.file_digest(source, "sha256").digest())
     return fingerprint.hexdigest()
 
 
 def write_cache(model, rows, device, reference_context, same_reference, identity, output):
     model.eval()
     scores = {}
-    # Stream scores to host memory and deduplicate token-identical examples.
+    # Scoring can change with batch width, sequence order and padding.
     for row in rows:
         previous, reference = prepass(model, [row], device, reference_context, same_reference)
-        for ids, old, ref in zip(row["token_ids"], previous[0], reference[0], strict=True):
-            scores[key(row["prompt_ids"], ids)] = [old.tolist(), ref.tolist()]
+        scores[batch_key(row)] = [[old.tolist(), ref.tolist()]
+                                  for old, ref in zip(previous[0], reference[0], strict=True)]
     path = Path(output)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".partial")
-    tmp.write_text(json.dumps({"identity": identity, "scores": scores}), encoding="utf-8")
+    tmp.write_text(json.dumps({"identity": identity, "batches": scores}), encoding="utf-8")
     tmp.replace(path)
 
 
-def load_cache(path, rows, device, identity):
+def score_batch(cache, row):
+    if "batches" in cache:
+        return cache["batches"][batch_key(row)]
+    return [cache["scores"][key(row["prompt_ids"], ids)] for ids in row["token_ids"]]
+
+
+def load_cache(path, rows, device, identity, *, legacy_identity=None):
     cache = json.loads(Path(path).read_text(encoding="utf-8"))
-    if cache["identity"] != identity:
+    expected = identity if "batches" in cache else legacy_identity
+    if cache["identity"] != expected:
         raise ValueError("score cache does not match the BF16 prepass, config, initial adapter, or reference")
     old, reference = [], []
     for row in rows:
         previous, ref = [], []
-        for ids in row["token_ids"]:
-            entry = cache["scores"].get(key(row["prompt_ids"], ids))
-            if entry is None:
-                raise ValueError(f"score cache lacks tokens for task {row['task_id']}")
+        try:
+            entries = score_batch(cache, row)
+        except KeyError as exc:
+            raise ValueError(f"score cache lacks the scoring batch for task {row.get('task_id', '?')}") from exc
+        for ids, entry in zip(row["token_ids"], entries, strict=True):
             values = [torch.tensor(value, dtype=torch.float32, device=device) for value in entry]
             if any(value.shape != (len(ids),) or not torch.isfinite(value).all() for value in values):
                 raise ValueError(f"invalid scores for task {row['task_id']}")

@@ -114,9 +114,9 @@ def collect(args):
                           max_tokens=args.max_tokens, count=args.count)
             if tokenizer is not None:
                 config["prompt_ids"] = tokenizer.apply_chat_template(
-                    messages, tokenize=True, add_generation_prompt=True, date_string=CHAT_TEMPLATE_DATE)
+                    messages, tokenize=True, add_generation_prompt=True, date_string=args.date_string)
                 config["prompt_text"] = tokenizer.apply_chat_template(
-                    messages, tokenize=False, add_generation_prompt=True, date_string=CHAT_TEMPLATE_DATE)
+                    messages, tokenize=False, add_generation_prompt=True, date_string=args.date_string)
             result = request(config)
             start = time.perf_counter()
             answers = result.pop("answers")
@@ -136,7 +136,7 @@ def collect(args):
             if few_shot_sha is not None:
                 row["sampler"]["few_shot_sha256"] = few_shot_sha
             if tokenizer is not None:
-                row["sampler"]["date_string"] = CHAT_TEMPLATE_DATE
+                row["sampler"]["date_string"] = args.date_string
             f.write(json.dumps(row) + "\n")
             f.flush()
     partial.replace(output)
@@ -201,6 +201,7 @@ def main():
     run.add_argument("--anchors")
     run.add_argument("--few-shot", help="text examples inserted before each campus SQL question")
     run.add_argument("--hf-tokenizer", help="local HF snapshot for exact chat-template tokens")
+    run.add_argument("--date-string", default=CHAT_TEMPLATE_DATE, help="HF chat-template render date")
     c1 = subs.add_parser("check")
     c1.add_argument("rollouts")
     c1.add_argument("--check-count", type=int, default=20)

@@ -1,63 +1,77 @@
 # LDLS final project completion plan
 
-Status snapshot, 10 December 2026 IST. The course handout is the authority for Parts A–C and the submission checklist. This plan uses the existing Llama 3.2 1B Instruct checkpoint, campus SQL verifier, and laptop llama.cpp sampler.
+Status and decisions for 10 December 2026 IST. The six-page course handout governs the project. The [assignment audit](assignment-audit.md) records the detailed evidence available at that snapshot. The [handoff](HANDOFF_README.md) records the finished three-policy comparison and artifact hashes.
 
-## Main experiment
+## Primary experiment
 
-Use the completed **retuned, zero-shot Round 0** for all three main Round 1 objectives. Use the same original HF snapshot and Q4_K_M base on the CPU. Freeze the task list, prompt template, sampler settings, and evaluation seeds before using any held-out results.
+Use the original Round 0 set and original three NF4 QLoRA adapters for Part C. The handout explicitly calls for a QLoRA trio, the three adapters already exist, and the original training-side pilot favored DPO over corrected B2, 17/32 versus 7/32 accepted completions. Use the original DPO Round 1 adapter for fresh CPU rollouts and both Round 2 warm starts. Preserve the retuned BF16 DPO checkpoint as a supplementary comparison. It optimizes on different data and cannot isolate precision.
 
-Use **matched BF16 LoRA as the proposed primary training configuration**. This follows the handout's overview and its BF16 definition of the B2 round-start policy. Part C specifically names QLoRA, so record the discrepancy and seek the course staff's interpretation. If they require NF4 QLoRA, use one NF4 configuration for all three main objectives and follow their interpretation of the required BF16 score prepass and round-start probabilities. Measure and disclose the initial precision gap if those differ from the trainable policy. Preserve the original QLoRA trio as a historical comparison in either case. The two existing DPO runs changed both data and precision, so their difference cannot isolate the effect of either change.
+The original BF16 prepass and NF4 trainer had a measured initialization gap. Retain the required BF16 teacher-forced prepass and report the measured gap for both rounds. Keep QLoRA and inference settings fixed across the required comparison. Compute cache scores on the complete group for B2 and on each actual pair for DPO.
 
-## What we can reuse
+## Requirements and current evidence
 
-| Work | State and reuse decision |
+| Requirement | Status | Evidence still needed |
+| --- | --- | --- |
+| Part A, sampler and A2 | A1 shared-prefix/batched sampling, A2 schema pruning, pinned Q4_K_M base and campus verifier exist. The earlier three-way timing run was a one-task smoke. | Matched multi-task naive/shared/pruned CPU timing, peak RSS, reward and serialized prompt KV, with same-machine STREAM data. |
+| Part B, losses and CPU checks | DPO, corrected B2 and naive B2 are implemented. C1 original replay matched 20 stored completions exactly. C2-C4 are implemented and were rerun in the audit. | Keep timestamped smoke/check outputs for the exact upcoming training revision. Rerun C1 on fresh data. |
+| C5 | Original DPO matched 9/20 on Q4_K_M, with fixed-target perplexity 1.7546 HF and 1.6739 GGUF. The retuned BF16 adapter matched 0/20 on Q4_K_M and 19/20 on F16. | Finish the original DPO F16 diagnostic and record it separately from the required Q4_K_M result. |
+| Part C before Round 2 | Original Round 0 has 212 training tasks, 1,696 samples, 126/212 uniform groups, and 94 length-matched pairs. BF16 prepass and three QLoRA checkpoints are available. | Original DPO fresh rollouts, calibration and pairs, followed by Round 2 prepass and warm-start jobs. |
+| Part C evaluation | Base: 13.13% pass@1 and 32.28% pass@8. Original DPO: 29.84% and 49.05%. Corrected B2: 14.06% and 35.10%. Naive B2: 13.91% and 36.17%. Supplementary BF16 DPO: 15.31% and 31.17%. | Both Round 2 policy rows. Controls need the same protocol when comparing rewards. |
+| Analysis and submission | Original token-gap data, data-efficiency counts and same-laptop Project 1 STREAM data exist. | Finish stale ESS, controls, benchmark and training plots, report, and talk. Capture actual GPU allocations and failed jobs in the ledger. |
+
+## 1. CPU work in parallel
+
+- Run original DPO C5 with `evaluation.roundtrip`, using `results/dpo-r1`, the original HF model, `models/round0-q4_k_m.gguf` and `models/dpo-r1.gguf`. The handout calls for near-identical greedy outputs. Preserve the actual number even if it misses that criterion. F16 controls can distinguish serialization errors from quantized inference differences.
+- Reuse the completed original corrected and naive B2 held-out CPU runs. The waves match the base and DPO protocol with seeds 1000042 and 1010042, 40 tasks, eight samples per wave and a 384-token cap. Preserve each policy's exact adapter hash.
+- Keep the Part A sweep on a quiet machine. Use the [benchmark handoff](pre-gpu.md#benchmark-and-round-0) with the exact base, one fixed training-task list in identical order, and the same threads, sample count, seeds and cap across the three modes. Use performance cores, AC power, and same-machine STREAM. Label serialized KV as a proxy and distinguish it from allocated cache and RSS.
+
+## 2. Fresh data
+
+Use `scripts.collect_round1` with the original `results/round0.jsonl` and `models/dpo-r1.gguf`. Reuse the original prompt date and require the exact same prompt token IDs for every task. The collector uses a separate seed range starting at 100042, eight samples per task, and atomic per-chunk output. After 212 groups verify the prompt metadata, run C1 on the first 20 completions, run the course calibration script, and mine `results/pairs1.jsonl`. Record the mixed groups, true reward-bearing completions, distinct pair members and accepted completion fraction.
+
+## 3. Param Rudra execution
+
+Param Rudra DNS resolution failed in the workspace before authentication on 10 December. The GPU work can start when the existing cluster connection is reachable. Verify the host and group path, current allocation/reservation, GPU type and the exact code/HF/model artifacts first. Run the two-batch CPU smoke for each objective before submitting. Use one A100 per SLURM job, at most 40 minutes, and teacher forcing on stored IDs. Record failed allocations too.
+
+From the group project directory with the current source and the course environment loaded, prepare two BF16 caches. Use the original base as the fixed reference for both jobs. This anchors the comparison across rounds and matches the original base reference.
+
+```bash
+cfg=configs/bhaskera-qlora.yaml
+init=results/dpo-r1
+round1=results/round1.jsonl
+pair1=results/pairs1.jsonl
+pair_scores=results/round2-pair-scores.json
+group_scores=results/round2-group-scores.json
+submit=(sbatch --parsable --account=nsmext --reservation=bhaskera)
+
+pair_job=$("${submit[@]}" slurm/train.sbatch --config "$cfg" --objective dpo \
+  --rollouts "$round1" --pairs "$pair1" --initial-adapter "$init" \
+  --prepass-output "$pair_scores")
+group_job=$("${submit[@]}" slurm/train.sbatch --config "$cfg" \
+  --rollouts "$round1" results/round0.jsonl --initial-adapter "$init" \
+  --prepass-output "$group_scores")
+"${submit[@]}" --dependency="afterok:${pair_job%%;*}" slurm/train.sbatch \
+  --config "$cfg" --objective dpo --rollouts "$round1" --pairs "$pair1" \
+  --initial-adapter "$init" --score-cache "$pair_scores" --output results/dpo-r2
+"${submit[@]}" --dependency="afterok:${group_job%%;*}" slurm/train.sbatch \
+  --config "$cfg" --objective corrected --rollouts "$round1" results/round0.jsonl \
+  --initial-adapter "$init" --score-cache "$group_scores" --output results/corrected-r2
+```
+
+Check initial log-probability gaps, clipping, weights, loss finiteness and actual update counts. For stale ESS, run `evaluation.off_policy` on `results/round0.jsonl` with the new **group** cache so the numerator is the Round 1 policy. Preserve undeformed original CPU behavior log-probabilities. Record which zero-variance groups are filtered in each policy job, since the original trio had different filtering behavior.
+
+Run a fresh-only B2 control under the same group cache with the same total update count as mixed B2. Derive that budget as twice the combined fresh and stale reward-bearing group count. Use `--epochs ceil(budget/fresh_groups)` and `--max-steps budget`, substituting integers. For the separate required own ablation, run mixed B2 with `--cap 1` and otherwise the same configuration as cap 2. Keep primary runs ahead of the controls if the GPU queue is constrained.
+
+## 4. Finish evaluation and deliverables
+
+Convert the Round 2 PEFT adapters with the same converter. Run the CPU held-out harness with the same task order and per-task seeds as base and Round 1. Evaluate 16 completions per task with the unbiased pass@1 and pass@8 estimators. The main table is base, DPO-r1, corrected B2-r1, naive B2-r1, DPO-r2 and corrected B2-r2. Preserve raw waves and checkpoint hashes, and report gains as measured.
+
+| Analysis | Required evidence |
 | --- | --- |
-| CPU sampler and verifier | Implemented A1 shared-prefix reuse, sequence-state copying, batched decode and token log-probabilities. A2 schema pruning is implemented. The timing files cover only one task per mode. Keep the sampler and finish a controlled sweep. |
-| Original experiment | 212 training groups, 1,696 completions, 94 pairs, BF16 score coverage for all completions, and all three NF4 Round 1 adapters. Keep the artifacts and logs. Corrected B2 clipped 19.59% at step zero. The original DPO C5 run produced no result. |
-| Retuned Round 0 | 133 training groups, 1,064 completions, 66 length-matched pairs, 54.1% uniform groups, and 14.0% mean verifier reward. All 133 prompt token sequences matched HF. C1 replayed 20 stored completions with zero maximum log-probability error. Reuse these inputs. |
-| Current CPU correctness | C2–C4, the eight-pair TRL comparison and the two-batch DPO smoke test passed in the audit. The original C2 preference fixture was corrected after the original run. Save timestamped checks on the exact revision before each new submission. |
-| Retuned BF16 DPO | PEFT and GGUF artifacts are present. Job 820367 is recorded as completed. Recover its job command, logs and reference-cache provenance before using it as the primary DPO row. The earlier group-cache attempt recorded a score mismatch. |
-| C5 | New DPO on Q4_K_M matched 0/20 exact greedy sequences. HF/GGUF perplexity was 3.4123/2.8138 on the same 459 tokens. F16 diagnostic is running. Original DPO has no completed C5 result. |
-| Active held-out run | At the snapshot, the base and original DPO each had 64/80 verified task-wave rows and BF16 DPO had 56/80. Let the run finish. Reuse matching rows by checkpoint, task, settings and seed. Keep historical DPO results out of the main six rows unless that exact policy qualifies for the chosen track. |
-| Cluster and budget | The current workspace could not resolve the Param Rudra hostname. Restore access through the team's existing cluster connection. The ledger records about 28m 34s of allocated GPU time, including failures. Reconcile actual allocations against SLURM accounting. |
+| Q1, quantization off-policy gap | The original histogram input has 185,332 tokens and 2,169 truncated at cap 2 (1.1703%). Plot it and compare observed clipping, weights, KL and held-out results for the original corrected and naive B2. |
+| Q2, staleness | Round 0 sequence ESS and ESS/N under the Round 1 scorer. Compare mixed B2 with the fresh-only control at the same update budget. |
+| Q3, data efficiency | Pair/member counts, mixed group counts, completion exposures and verifier reward by round. Distinguish zero reward advantage from any KL term present in the original implementation. |
+| Q4, architecture and Part A | Naive/shared/pruned rollout throughput plot, prefill and decode measurements, RSS, pruning reward/KV, and a weights-only ceiling derived from STREAM. Explain the attention and MLP LoRA targets. |
+| Q5, own ablation | Cap 1 versus cap 2 on the same data, initial adapter and training budget. Evaluate both with the matched held-out protocol. |
 
-## 1. Verify the configuration and diagnose C5
-
-1. Preserve both training tracks and the current evaluation chunks. Record the Git and llama.cpp revisions, HF checkpoint hashes, GGUF and adapter hashes, task lists, seeds, YAML, launch commands, stdout, and SLURM accounting. Recover jobs 820354, 820355 and 820367 and the original job logs. Check the CPU preflight, actual trainer dtype, step-zero scores and completed epochs.
-2. Finish the current F16 diagnostic. On the same 20 training-side prompts, compare identical tokenized inputs, EOS/EOG handling, and greedy outputs for merged HF, F16 GGUF with the adapter, and Q4_K_M GGUF with the adapter. Include base-only controls and inspect the first divergent token and its top-logit gap. Score the same fixed target tokens in both engines. Check tensor mapping, adapter scale, and base identity if F16 also diverges.
-3. Report the Q4_K_M procedure and raw sequence agreement as C5. F16, first-token agreement and SQL-equivalence checks are diagnostics. If the verified Q4_K_M path continues to diverge, report the actual result and document the limiting cause or remaining uncertainty. The handout describes merge-and-requantize for adapters that do not convert. Any diagnostic alternative to the prescribed path needs its own label and results. If the deployable model changes, rerun affected rollouts and metrics under its new hash.
-4. While cluster access is being restored, prepare the benchmark manifest, reproducible CPU checks, evaluation manifest and report structure. Use an idle machine for published timing runs.
-
-## 2. Complete a matched Round 1 and select the CPU policy
-
-1. Run C1–C4 and two-batch CPU smoke tests on the exact code to be submitted. For every GPU job use Bhaskera and SLURM, one A100 and a wall limit of at most 40 minutes. Training and prepasses use stored completions with teacher forcing. Count failed jobs in the budget.
-2. Precompute scores for all 1,064 completions. Use the same base and precision for reference scoring across the primary runs, with the adapter disabled for the base reference. Use the same prompt, token order and batch shape as the relevant training path. Preserve the complete group cache for B2 and the analysis. If 8-way scoring and 2-way DPO scoring produce different numerics, compute and retain a pair-shaped DPO reference cache once.
-3. Reuse job 820367 if the recovered command, data, cache, initial state and metrics meet this configuration. Otherwise rerun DPO. Train corrected B2 and naive B2 from the same initialization and data with two passes and the same filter and optimization settings. Use the handout's B2 defaults of epsilon 0.2, cap 2, and KL coefficient 0.02. Record exactly which groups and completions enter loss and KL computations.
-4. With a matched BF16 initialization, verify DPO starts near loss ln(2) and margin zero and corrected B2 starts with ratios near one and zero clipping. The repository's 1e-3 initial per-token log-probability warning is a debugging threshold for the matched path. The handout separately specifies 1e-3 for CPU C1. Naive B2 uses the behavior-policy probabilities in the clip ratio, so initial clipping is an expected measurement. Compare these conditions on real batches before spending a full run.
-5. Convert the Round 1 adapters and run C5 for the candidates used for selection. Compare DPO and corrected B2 with the same fixed training-split validation tasks outside the main training groups, covering templates and tiers where possible. Use matched seeds and verifier-scored pass@1, with pass@8 as a predeclared tie-break. Freeze the winner without using held-out results.
-
-## 3. Collect fresh rollouts and finish Round 2
-
-1. Use the selected adapter to collect fresh CPU data on the same retuned training task list, eight completions per task, with a disjoint seed range. Parameterize the existing resume helper for the explicit Round 0 input, adapter and output directory. It currently points at the original data and adapters. Validate each resumed chunk by task order, seeds, hashes and sampling parameters. Run the verifier, check C1 on fresh data, calibrate and mine fresh pairs.
-2. Teacher-force both fresh and stale samples under the frozen Round 1 policy for the new round-start probabilities. Use the original base as the frozen reference for both objectives. This keeps the KL anchor fixed across rounds and makes the iterative DPO reference choice explicit. Keep old CPU behavior log-probabilities attached to their own samples.
-3. From the same Round 1 adapter, train iterative DPO on the fresh pairs and corrected B2 on fresh plus stale groups. Use the new round-start cache for both fresh and stale B2 weights. Record the data mix and effective sample counts. Run one fresh-only B2 control at a matched update budget to assess the effect of stale data. Run a separate corrected-B2 cap ablation, cap 1 versus the default cap 2, holding the rest of the Round 1 settings fixed.
-4. Convert both required Round 2 adapters, check load and prompt parity on CPU, and retain exact provenance for evaluation.
-
-## 4. Finish Part A and all held-out evaluation
-
-- **Part A.** Compare naive independent decoding, A1 shared-prefix decoding, and A1 plus schema pruning on the same tasks, order, seeds, and worker hardware settings. Use a multi-task sweep so it exercises cross-task prefix reuse. Log rollouts/hour, prefill tokens/task, decode tokens/s, peak RSS, verifier reward, and active or serialized KV size with the measurement defined. Report KV allocation separately if it stays fixed. Run plugged in, on performance cores in performance mode, and repeat any run that swaps. Use same-machine Project 1 bandwidth and roofline data to explain the measured batched speedup. Disclose if timing includes worker start-up.
-- **Held-out.** Evaluate **base, DPO-r1, corrected B2-r1, naive B2-r1, DPO-r2, and corrected B2-r2**. Use the full 40-task held-out set and two independent waves of eight samples per task, 640 completions per policy. Use matched per-task seeds across policies and the same prompt, Q4_K_M base, tokenizer date, verifier and sampling settings. Resume only verified matching chunks. Compute unbiased pass@1 and pass@8 from all 16 samples per task and paired task-level deltas against base. Report weaker or inconclusive results as measured. Apply the same protocol to controls used for held-out comparisons.
-
-## 5. Package the submission
-
-| Analysis item | Evidence to produce |
-| --- | --- |
-| Quantization and naive B2 | Round 0 token log-ratio histogram, fraction truncated at cap 2, and corrected-vs-naive curves for clipping, mean weight and KL. Compare held-out reward and training behavior. |
-| Staleness | Sequence-level ESS and ESS/N for stale Round 0 under the Round 1 policy. Compare with the fresh-only control at the documented update budget. Discuss per-token truncation separately from the sequence-level ESS. |
-| DPO and B2 data efficiency | Count contrast pairs, distinct completions, actual reward-bearing groups, and update exposures. Keep train-reward and uniform-reward plots per round. Report how uniform groups affect both the reward term and KL. |
-| Architecture and A2 | Sampler throughput figure, benchmark table, pruning reward and KV comparison, and Project 1 roofline explanation. Document attention and MLP LoRA targets and distinguish measured effects from rationale. |
-| Own ablation | Cap 1 versus cap 2 with weight, clipping, KL and reward measurements. |
-
-Deliver the reproducible repository with runnable C1–C5, verified artifact hashes, the GPU ledger and README. The report is four pages and the talk is ten minutes using the common slide template. Include the six-policy table, sampler plot, training curves, token log-ratio histogram, per-round reward and uniform-group plot and stale-data ESS. Confirm the submission can be reproduced from the documented commands and that the results match the named checkpoints.
-
-**Critical path:** configuration and C5 diagnosis → matched Round 1 and training-side selection → fresh CPU rollouts → Round 2 GPU jobs → six-policy CPU evaluation → final report. Benchmarking, log recovery, and plot scaffolding can proceed in parallel. The handout estimates 30–90 minutes for a CPU rollout round and 20–45 minutes per evaluated policy. Use these for planning and split independent CPU runs across available team machines, keeping benchmarks isolated.
+Package a runnable repo and README, recorded C1-C5, pinned manifests and hashes, and reconciled GPU ledger. The report is four pages. The talk is ten minutes on the common template. Include the sampler throughput figure, token log-ratio histogram, DPO/B2 training curves, per-round reward and uniform-group plot, stale ESS and the six-policy table.

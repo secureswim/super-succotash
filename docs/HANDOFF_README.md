@@ -61,7 +61,11 @@ Original DPO had a first-step margin of `-0.0687994`. Corrected and naive B2 ini
 
 ## Model return and C5
 
-Returned the original DPO, corrected B2, naive B2 and retuned BF16 DPO PEFT adapters to the laptop and converted them with llama.cpp. Compared **224/224 tensors for each adapter** against its PEFT file, including the expected Q/K row permutations and alpha 32. All matched numerically. The original DPO and corrected B2 C5 jobs were interrupted before they saved metrics.
+Returned the original DPO, corrected B2, naive B2 and retuned BF16 DPO PEFT adapters to the laptop and converted them with llama.cpp. Compared **224/224 tensors for each adapter** against its PEFT file, including the expected Q/K row permutations and alpha 32. All matched numerically. An earlier original DPO C5 attempt produced no metrics, and the rerun completed on 10 December.
+
+The **original QLoRA DPO** matched **9/20** greedy outputs on Q4_K_M. Perplexity on the same 459 fixed target tokens was **1.7546** for merged HF and **1.6739** for Q4_K_M GGUF. This falls short of the near-identical output agreement expected by the handout. The original F16 comparison is queued behind the two B2 evaluations to limit concurrent model memory use.
+
+The C5 harness supplies identical HF-rendered prompt IDs to both engines. The HF generation configuration and llama.cpp log also agree on the three stop IDs, 128001, 128008, and 128009, and the log confirms the original DPO adapter loaded. These checks make a prompt or declared stop-token mismatch an unlikely explanation for the current result.
 
 On identical 20 training prompts and the same 459 fixed continuation tokens, the retuned BF16 DPO produced:
 
@@ -94,6 +98,22 @@ All three runs completed on 10 December 2026 IST. Each saved 80 task-wave rows a
 
 The original DPO scored highest on both metrics. The retuned BF16 DPO exceeded the base at pass@1 and scored below it at pass@8. The DPO checkpoints changed both training data and precision, so the comparison does not isolate either change.
 
+The original corrected and naive B2 checkpoints completed the same 40-task, two-wave held-out protocol. Independent recomputation matched the saved results for both policies.
+
+| Policy | Accepted completions | Pass@1 | Pass@8 |
+| --- | ---: | ---: | ---: |
+| Original corrected B2 | 90/640 | 14.0625% | 35.1018% |
+| Original naive B2 | 89/640 | 13.9063% | 36.1725% |
+
+Corrected B2 had one more accepted completion and a slightly higher pass@1. Naive B2 had higher pass@8. The final Part C table also requires the two Round 2 policies.
+
+| B2 wave file | SHA-256 |
+| --- | --- |
+| `corrected-b2-r1-wave1.jsonl` | `4f312f3aeef45c8bc6b55a8eeb76a71369bbd7afd23c7fd5c36a7a380860aae0` |
+| `corrected-b2-r1-wave2.jsonl` | `029b8540d9bd6a5fea8dac3d2ba773ca03e084da2af03627d2f4f598bdcd13f3` |
+| `naive-b2-r1-wave1.jsonl` | `44a8c38b624bb85236eca09491b46dd45f0316d1cf788e2e00bda84224d5ee61` |
+| `naive-b2-r1-wave2.jsonl` | `8545de19be4d125ed8b4b3da147d9b561b1333c84af5a75c73efaad01a1fc206` |
+
 | Final wave file | SHA-256 |
 | --- | --- |
 | `base-wave1.jsonl` | `bbdb2f4753ebaba3132ebccd86bdfed3ebb17ccb24537fba2a538fd26564e304` |
@@ -117,8 +137,13 @@ Raw checkpoints, model files, training records and generated rollouts are kept i
 | Matched calibration pilot | `results/calibration-audit-20261209/{plan.json,summary.csv}` and the paired rollout files |
 | GPU transfer archives | `build/group4-code.tar`, `build/track-b-retuned-54296b1.tar.gz` |
 | PEFT and GGUF | `results/{dpo-r1,corrected-r1,naive-r1,dpo-r1-bf16-matched}/`, `models/{dpo-r1,corrected-r1,naive-r1,dpo-r1-bf16-matched}.gguf` |
-| C5 | `results/c5-dpo-r1-bf16-matched.json`, `results/c5-dpo-r1-bf16-matched-f16.json`, with worker logs adjacent |
+| C5 | `results/c5-original-dpo-q4-20261210.json`, `results/c5-dpo-r1-bf16-matched.json`, `results/c5-dpo-r1-bf16-matched-f16.json`, with worker logs adjacent |
 | Completed held-out comparison and legacy chunks | `results/heldout-dpo-comparison-20261210/summary.json`, the two per-policy waves in the same directory, `results/heldout-original-dpo-20261209/`, and `build/eval_matched_dpo.py` |
+| Completed original B2 evaluation | `results/heldout-original-b2-20261210/summary.json` and the four per-policy waves in the same directory |
 | Benchmarks | `results/bench-{naive,shared,pruned}.jsonl`, Project 1 `results/stream_raw.csv` and `results/stream_environment.json` |
 
 The [audit hash table](assignment-audit.md#key-local-evidence) pins the model, rollout, adapter and cache artifacts. Git commits `c0de903`, `98ecddc`, `50724c7`, `09e3cdf`, `78b9205`, `d01d4c5` and `54296b1` record uniform-group filtering, BF16 matching, seed bands, the C2 fix, prompt-date pinning, and the calibration pilot. At this handoff there were no completed fresh Round 1 rollouts, Round 2 checkpoints, full six-policy table, production benchmark sweep, final four-page report, or ten-minute talk in the audited repository.
+
+## Round 2 preparation
+
+The [completion plan](completion-plan.md) identifies the original NF4 QLoRA trio as the primary track, based on the original training-side pilot. The prepared fresh collector verifies all prompt IDs against the original Round 0 before accepting a chunk. The new score cache matches whole ordered scoring batches and fingerprints the local base checkpoint. The evaluator requires two equal waves of binary rewards with consistent prompts and sampling settings. CPU unit tests and all three two-batch smoke objectives passed, C3 matched TRL on eight fixture pairs, and strict reevaluation reproduced the saved base and original DPO metrics. Fresh collection has yet to start. SSH from the workspace still fails before authentication at DNS resolution, so no Round 2 SLURM jobs have been submitted.

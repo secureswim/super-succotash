@@ -37,7 +37,7 @@ def prepass(model, rows, device, reference_context, same_reference=False):
 
 
 def train(model, rows, objective, device, reference_context, *, epochs, lr, cap, scores=None,
-          same_reference=False, check_initial_policy=False):
+          same_reference=False, check_initial_policy=False, max_steps=None):
     if not rows:
         raise ValueError("no usable training batches")
     model.eval()  # Deterministic probability ratios during both passes.
@@ -46,6 +46,8 @@ def train(model, rows, objective, device, reference_context, *, epochs, lr, cap,
     optim = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr)
     for epoch in range(epochs):
         for step, (row, previous, ref) in enumerate(zip(rows, old, reference, strict=True)):
+            if max_steps is not None and epoch * len(rows) + step >= max_steps:
+                return
             current = completion_logprobs(model, row, device)
             if objective == "dpo":
                 loss, metrics = dpo(*(lp.sum() for lp in [*current, *ref]))
