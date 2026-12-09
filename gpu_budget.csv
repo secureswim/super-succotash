@@ -4,3 +4,7 @@ date,job_id,purpose,minutes,outcome
 2026-12-06,818434,Round 1 DPO,3.2833,completed
 2026-12-06,818436,Round 1 corrected B2,6.0833,completed
 2026-12-06,818437,Round 1 naive policy gradient,6.1333,completed
+2026-12-09,820354,Retuned Round 0 BF16 scoring prepass,2.7167,completed
+2026-12-09,820355,Retuned Round 1 BF16 DPO with group score cache,2.6667,completed initial score mismatch
+2026-12-09,820363,Retuned Round 1 BF16 DPO matched-score attempt,0.0167,failed python command not found
+2026-12-09,820367,Retuned Round 1 BF16 DPO matched-score retry,2.8167,completed

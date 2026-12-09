@@ -6,6 +6,8 @@ and CPU checks. The [experiment runbook](docs/experiments.md) covers scored
 prepasses, both training rounds, adapter conversion, C5, and held-out evaluation.
 See the [project status](docs/status.md) for the code map, verified results,
 calibration issue, and remaining work.
+The [handoff README](docs/HANDOFF_README.md) records the experiment history,
+verified results, and local evidence paths for review.
 
 | Planned owner | Workstream |
 | --- | --- |
