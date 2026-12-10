@@ -1,0 +1,16 @@
+{
+  "pairs": 106,
+  "chosen_declined": 103,
+  "rejected_declined": 106,
+  "chosen_median_change_nats": -14.112558532220461,
+  "rejected_median_change_nats": -46.875563377745294,
+  "shared_prefix_tokens": 967,
+  "shared_prefix_mean_change_nats": -0.41194688974457566,
+  "gold_tasks": 40,
+  "gold_tasks_declined": 33,
+  "gold_nll_per_token": {
+    "base": 0.38620078988679873,
+    "r1": 0.8686401225072805,
+    "r2": 0.9812396679972301
+  }
+}

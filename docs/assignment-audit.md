@@ -1,5 +1,7 @@
 # Final project assignment audit
 
+> The historical notes below describe earlier experiment stages. See the [submission closeout](SUBMISSION_CLOSEOUT.md) for the completed held-out table and current checklist.
+
 10 December 2026 IST. Audited against the six-page course handout, the current repository at `54296b1`, the archived training bundles, the local campus lab, saved rollout and model artifacts, and the SLURM budget ledger. This is a snapshot of evidence. The completion plan describes the proposed experiment sequence.
 
 ## Verdict
@@ -43,7 +45,7 @@ The final A experiment needs identical task order and common sampling settings f
 | C4 | The current CPU autograd test matches unclipped REINFORCE with a group baseline. |
 | Two-batch CPU smoke | Reran DPO, corrected and naive, two batches each. Corrected started with clip fraction 0, naive with clip fraction 0.6875 and weight 1, and DPO with margin 0 and loss 0.693147. These tiny CPU runs exercise forward/backward and in-memory scores. They leave GPU batch-shape parity, cache provenance, and the chronology of historical preflights to separate evidence. |
 | C5 tensor parity | Numeric comparison passed for all 224/224 tensors of original DPO, corrected B2, naive B2 and BF16 DPO, after the expected Q/K permutation. All four use rank 16 and alpha 32. Keys, dimensions and values matched. This validates the stored adapter conversion. |
-| C5 behavioral parity | With the BF16 DPO adapter, Q4_K_M matched **0/20** greedy sequences and F16 matched **19/20**. On the same 459 gold continuation tokens, perplexities were **3.4123 HF**, **3.4098 F16 GGUF**, and **2.8138 Q4_K_M GGUF**. The F16 check uses the same adapter and prompts. Original DPO and corrected B2 have empty earlier C5 result files. Capture first divergent token, top-logit gap, stop IDs and base-only controls to characterize the Q4_K_M gap. Report both measured agreements and the unmet Q4_K_M criterion. |
+| C5 behavioral parity | Original QLoRA DPO matched **9/20** on Q4_K_M with gold SQL perplexity **1.7546 HF** and **1.6739 GGUF**. Retuned BF16 DPO matched **0/20** on Q4_K_M and **19/20** on F16, with perplexities **3.4123 HF**, **2.8138 Q4_K_M**, and **3.4098 F16**. The Q4_K_M base-only control matched **0/20**, with **16.10%** mean matched prefix, median HF split gap **0.5088**, 8/20 gaps below 0.5, and largest gap **1.1760**. Base-only gold perplexity was **1.5252 HF** and **1.4945 GGUF**. Divergence and lower gold perplexity both occur without LoRA. The required near-identical Q4_K_M result remains unmet. |
 
 ### Technical gates before the next GPU submission
 

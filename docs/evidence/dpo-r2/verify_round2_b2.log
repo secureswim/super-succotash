@@ -1,0 +1,63 @@
+{
+ "corrected-r2": {
+  "problems": [],
+  "n_problems": 0,
+  "recomputed": {
+   "pass@1": 0.2,
+   "pass@8": 0.4308799533799534
+  },
+  "saved": {
+   "pass@1": 0.2,
+   "pass@8": 0.4308799533799534
+  },
+  "metrics_match": true,
+  "correct": 128,
+  "samples": 640,
+  "median_len": 120.0,
+  "cap_hits": 119,
+  "unclosed_sql": 58
+ },
+ "fresh-r2": {
+  "problems": [],
+  "n_problems": 0,
+  "recomputed": {
+   "pass@1": 0.2921875,
+   "pass@8": 0.49764763014763014
+  },
+  "saved": {
+   "pass@1": 0.2921875,
+   "pass@8": 0.49764763014763014
+  },
+  "metrics_match": true,
+  "correct": 187,
+  "samples": 640,
+  "median_len": 96.0,
+  "cap_hits": 56,
+  "unclosed_sql": 31
+ },
+ "cap1-r2": {
+  "problems": [],
+  "n_problems": 0,
+  "recomputed": {
+   "pass@1": 0.2015625,
+   "pass@8": 0.45047202797202796
+  },
+  "saved": {
+   "pass@1": 0.2015625,
+   "pass@8": 0.45047202797202796
+  },
+  "metrics_match": true,
+  "correct": 129,
+  "samples": 640,
+  "median_len": 121.0,
+  "cap_hits": 114,
+  "unclosed_sql": 56
+ },
+ "dpo-r2": {
+  "correct": 14,
+  "samples": 640,
+  "median_len": 203.0,
+  "cap_hits": 156,
+  "unclosed_sql": 133
+ }
+}

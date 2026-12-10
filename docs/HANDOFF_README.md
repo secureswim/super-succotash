@@ -1,5 +1,7 @@
 # LDLS final project handoff
 
+> The historical notes below describe earlier experiment stages. See the [submission closeout](SUBMISSION_CLOSEOUT.md) for the completed held-out table and current checklist.
+
 Work log for a reviewer or another assistant. This records completed work and the observed state of jobs that were started. See the [assignment audit](assignment-audit.md) for requirement-by-requirement evidence and the [repository README](../README.md) for the source layout. The handout is the six-page **Final Project: Off-Policy RL with CPU Sampling and GPU Fine-Tuning**. In the local workspace it is available as `Downloads/final-project.pdf`.
 
 ## Project and environment
@@ -63,7 +65,7 @@ Original DPO had a first-step margin of `-0.0687994`. Corrected and naive B2 ini
 
 Returned the original DPO, corrected B2, naive B2 and retuned BF16 DPO PEFT adapters to the laptop and converted them with llama.cpp. Compared **224/224 tensors for each adapter** against its PEFT file, including the expected Q/K row permutations and alpha 32. All matched numerically. An earlier original DPO C5 attempt produced no metrics, and the rerun completed on 10 December.
 
-The **original QLoRA DPO** matched **9/20** greedy outputs on Q4_K_M. Perplexity on the same 459 fixed target tokens was **1.7546** for merged HF and **1.6739** for Q4_K_M GGUF. This falls short of the near-identical output agreement expected by the handout. The original F16 comparison is queued behind the two B2 evaluations to limit concurrent model memory use.
+The **original QLoRA DPO** matched **9/20** greedy outputs on Q4_K_M. Perplexity on the same 459 fixed target tokens was **1.7546** for merged HF and **1.6739** for Q4_K_M GGUF. This falls short of the near-identical output agreement expected by the handout.
 
 The C5 harness supplies identical HF-rendered prompt IDs to both engines. The HF generation configuration and llama.cpp log also agree on the three stop IDs, 128001, 128008, and 128009, and the log confirms the original DPO adapter loaded. These checks make a prompt or declared stop-token mismatch an unlikely explanation for the current result.
 
@@ -75,7 +77,7 @@ On identical 20 training prompts and the same 459 fixed continuation tokens, the
 | F16 GGUF | 19/20 | 3.4098 |
 | Merged HF reference | Reference | 3.4123 |
 
-The F16 diagnostic and tensor parity point to the Q4_K_M inference path. C5's required Q4_K_M near-identical agreement was unmet. The diagnostic does not substitute for the required run.
+The base-only Q4_K_M control also matched **0/20** greedy sequences, with **16.10%** mean matched prefix and an HF median first-split gap of **0.5088**. Eight of 20 gaps were below 0.5 and the largest was 1.1760. The base-only perplexity was **1.5252 HF** and **1.4945 GGUF**, so the lower Q4_K_M gold perplexity occurs without an adapter. The F16 diagnostic and tensor parity support the adapter conversion. The base control establishes that substantial greedy divergence occurs in the Q4_K_M path even before adding LoRA. C5's required Q4_K_M near-identical agreement remains unmet.
 
 ## Analysis and performance work recorded
 

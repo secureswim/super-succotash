@@ -1,0 +1,67 @@
+{
+  "source_archives_sha256": {
+    "round2-cpu-results.zip": "f22f5383ecc1f55143123523440fa47c8ab28d1de498a5cfdd181510be17ebdb",
+    "dpo-r2-f16-results.zip": "057e58716267fc60c58761235a78c32f1afd6ae1f3d9c5f75f3c69f5b1d433b1"
+  },
+  "metrics": {
+    "corrected-r2": {
+      "pass@1": 0.2,
+      "pass@8": 0.4308799533799534,
+      "correct": 128.0,
+      "samples": 640
+    },
+    "fresh-r2": {
+      "pass@1": 0.2921875,
+      "pass@8": 0.49764763014763014,
+      "correct": 187.0,
+      "samples": 640
+    },
+    "cap1-r2": {
+      "pass@1": 0.2015625,
+      "pass@8": 0.45047202797202796,
+      "correct": 129.0,
+      "samples": 640
+    },
+    "r1-f16": {
+      "pass@1": 0.3453125,
+      "pass@8": 0.4971775446775447,
+      "correct": 221.0,
+      "samples": 640
+    },
+    "r2-f16": {
+      "pass@1": 0.0671875,
+      "pass@8": 0.2882226107226107,
+      "correct": 43.0,
+      "samples": 640
+    }
+  },
+  "local_verifier_differences": [
+    {
+      "arm": "r2-f16",
+      "wave": 1,
+      "task": "T05-02",
+      "stored": 1.0,
+      "verified": 0.0,
+      "error": "OperationalError: no such function: CONCAT"
+    }
+  ],
+  "sha256": {
+    "results/cpu-20261210-evening/cap1-r2-metrics.json": "dba11c0be7355401aa1bc5bc2913855b8322c75d0c32ec34d675e3c5d7ce7c37",
+    "results/cpu-20261210-evening/cap1-r2-wave1.jsonl": "8850172647ffde2893f48d0de549d9cdc684f69d205061efb6cae6c6de8717b3",
+    "results/cpu-20261210-evening/cap1-r2-wave2.jsonl": "792251e2d67bfb5a3cbf4d4ebbe80cfc2ee83adaf89f52d29b8ddf71c927275e",
+    "results/cpu-20261210-evening/corrected-r2-metrics.json": "085707e59002d0ab7230cfa2e633ae178c00934aee07f48f60b659e885c8245b",
+    "results/cpu-20261210-evening/corrected-r2-wave1.jsonl": "e4928fdcca87c8f3cef567a998a32e211556beecc03679618102e41df907c4c3",
+    "results/cpu-20261210-evening/corrected-r2-wave2.jsonl": "989151a8c188be3969d2d3deb1a658fbf4dcccb70d83a6682027a28b4be9307e",
+    "results/cpu-20261210-evening/dpo-r2-f16-comparison.md": "380431d22dca7b2f901cbb1ad78c9fde63e164359bc43f1e53fd9999690f07bf",
+    "results/cpu-20261210-evening/fresh-r2-metrics.json": "635d538a301f66dcd95100e45b1aef8016d8136f51adf544808aa0b41c083652",
+    "results/cpu-20261210-evening/fresh-r2-wave1.jsonl": "0cefcadef9373f4a308f2ed451f050b0122145ac81e61a43df1f6c3da775e5dd",
+    "results/cpu-20261210-evening/fresh-r2-wave2.jsonl": "9a7eacd2ee1f69315beca8bead140d50656733beaffa22a933290d830990eec5",
+    "results/cpu-20261210-evening/r1-f16-metrics.json": "0cdb4663195145cd6d9ae03184395aa8d4714778c900696bdbceb823e73ca3dd",
+    "results/cpu-20261210-evening/r1-f16-wave1.jsonl": "3408c130fe137c60a66c1a6bb305d95cb93bc03848ccf33437a6b0b3094d9e91",
+    "results/cpu-20261210-evening/r1-f16-wave2.jsonl": "bbab2092c74e879849154d4a32237f2a49db07505b375106b49e2278e9dd8d25",
+    "results/cpu-20261210-evening/r2-f16-metrics.json": "4a5e541487121d1d7e00d8a3d169a299ac3ad2525967854e5351cad314afa455",
+    "results/cpu-20261210-evening/r2-f16-wave1.jsonl": "87bac7aeec475cf573ce6127f5b4d1f6e30215abf41f40716482b87c9dcbedac",
+    "results/cpu-20261210-evening/r2-f16-wave2.jsonl": "fa76d4f9cbb37bdf51610b21c845a71fcfda159e48b6db856c287fdd90cdb34f",
+    "results/cpu-20261210-evening/run-environment.txt": "99d90e62d43cd0ee95cdc733d315e0ea66fdd3ab020e3972af3bad32f7261930"
+  }
+}

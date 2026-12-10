@@ -1,20 +1,42 @@
 # LDLS final project
 
-CPU rollout collection with llama.cpp and off-policy fine-tuning with Bhaskera.
-See the [pre-GPU walkthrough](docs/pre-gpu.md) for build, collection, verification,
-and CPU checks. The [experiment runbook](docs/experiments.md) covers scored
-prepasses, both training rounds, adapter conversion, C5, and held-out evaluation.
-See the [project status](docs/status.md) for the code map, verified results,
-calibration issue, and remaining work.
-The [handoff README](docs/HANDOFF_README.md) records the experiment history,
-verified results, and local evidence paths for review.
+Campus text-to-SQL with Llama 3.2 1B Instruct. The CPU sampler uses llama.cpp
+and Q4_K_M. BF16 teacher-forced scoring and NF4 QLoRA training run in
+Bhaskera on the A100. The repository also includes the completed KTO bonus
+code and the 3B rollout collector.
 
-| Planned owner | Workstream |
+## Submission
+
+| Item | Location |
 | --- | --- |
-| secureswim | CPU sampling, C1, and performance measurements |
-| vaiiishhh | RL losses, Bhaskera integration, C2â€“C4, and training smoke tests |
-| Both | Campus verifier, rollout contract, calibration, and cross-review |
+| Four-page report | [round2-report.pdf](docs/round2-report.pdf) |
+| Results, limitations and remaining checklist | [SUBMISSION_CLOSEOUT.md](docs/SUBMISSION_CLOSEOUT.md) |
+| DPO R2 diagnosis and audit trail | [DPO_R2_DIAGNOSIS.md](docs/DPO_R2_DIAGNOSIS.md) · [score evidence](docs/evidence/dpo-r2/) |
+| Ten-minute talk draft | Local file `docs/ldls-talk-draft.pptx`. See the artifact manifest for its hash. |
+| GPU accounting | [gpu_budget.csv](gpu_budget.csv) |
+| Result and artifact hashes | [artifact-manifest.json](docs/artifact-manifest.json) · [returned-results.json](docs/returned-results.json) |
 
-The planned ownership describes workstreams. Record completed contributions based on
-implementation, testing, and review. The CPU batch machinery builds on Project 0's
+All six required held-out evaluations are complete. C5's Q4_K_M agreement
+criterion was not met and is reported as measured. The slides have speaker
+notes and still need the course's common template and team details.
+
+## Reproduce
+
+1. Follow [pre-GPU setup](docs/pre-gpu.md) to build the sampler, obtain the
+   authorized model and lab assets, collect training rollouts and run C1–C4.
+2. Follow the [experiment runbook](docs/experiments.md) for scoring, both
+   training rounds, adapter conversion, C5 and the held-out sampling settings.
+3. Restore the local artifacts in the manifest to the listed paths. Large
+   model weights, GPU caches and rollouts stay outside Git. The manifest
+   records their SHA-256 digests and the returned archive provenance.
+4. Run the checks and regenerate the report from the saved results:
+
+       python -m unittest discover -s tests
+       python -m scripts.summarize_dpo_r2
+       python scripts/round2_report.py
+
+   The diagnosis summary uses local token log-probability traces from the manifest and does not
+   load a model. The public repo includes the aggregate evidence. Report generation requires NumPy and Matplotlib.
+
+The CPU batching implementation builds on Project 0's
 [two-prompt driver](https://github.com/secureswim/efficient-attention).

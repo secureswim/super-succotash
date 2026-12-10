@@ -5,3 +5,8 @@
 /round1-adapters.tar.gz
 /.venv/
 __pycache__/
+
+# Local submission material outside the public repository
+/docs/ldls-talk-draft.pptx
+/docs/evidence/dpo-r2/r2_pairs.jsonl
+/docs/evidence/dpo-r2/gold.jsonl

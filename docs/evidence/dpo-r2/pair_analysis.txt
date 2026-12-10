@@ -1,0 +1,7 @@
+pairs scored: 106
+R1->R2 change in sequence log-prob: chosen median -14.11 (fell in 103/106), rejected median -46.88 (fell in 106/106); both fell in 103/106
+per-token: chosen -0.18, rejected -0.53 nats/token
+shared-prefix tokens (identical in chosen and rejected): mean change -0.412 nats/token over 967 tokens
+after divergence: chosen -0.158, rejected -0.543 nats/token
+P(end-of-turn) at the true stop, chosen (n=106): base 0.877  R1 0.858  R2 0.937
+P(end-of-turn) at the true stop, rejected (n=106): base 0.857  R1 0.847  R2 0.896

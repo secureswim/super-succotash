@@ -1,5 +1,7 @@
 # LDLS final project status
 
+> The historical notes below describe earlier experiment stages. See the [submission closeout](SUBMISSION_CLOSEOUT.md) for the completed held-out table and current checklist.
+
 Updated 9 December 2026. The base model is Llama 3.2 1B Instruct. We use
 llama.cpp Q4_K_M on the CPU, the Lecture 27 campus SQL verifier to score queries,
 and BHASKERA with QLoRA on Param Rudra.

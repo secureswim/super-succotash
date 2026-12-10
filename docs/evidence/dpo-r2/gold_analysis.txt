@@ -1,0 +1,5 @@
+tier 1: gold NLL/token base 0.203 R1 0.401 R2 0.652 | R2 below R1 on 10/10 tasks, median -8.2 nats
+tier 2: gold NLL/token base 0.112 R1 0.502 R2 0.510 | R2 below R1 on 6/10 tasks, median -0.8 nats
+tier 3: gold NLL/token base 0.328 R1 0.738 R2 0.820 | R2 below R1 on 7/10 tasks, median -10.6 nats
+tier 4: gold NLL/token base 0.669 R1 1.433 R2 1.559 | R2 below R1 on 10/10 tasks, median -9.9 nats
+tier all: gold NLL/token base 0.386 R1 0.869 R2 0.981 | R2 below R1 on 33/40 tasks, median -5.0 nats

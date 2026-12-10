@@ -1,5 +1,7 @@
 # LDLS final project completion plan
 
+> The historical notes below describe earlier experiment stages. See the [submission closeout](SUBMISSION_CLOSEOUT.md) for the completed held-out table and current checklist.
+
 Status and decisions for 10 December 2026 IST. The six-page course handout governs the project. The [assignment audit](assignment-audit.md) records the detailed evidence available at that snapshot. The [handoff](HANDOFF_README.md) records the finished three-policy comparison and artifact hashes.
 
 ## Primary experiment
@@ -14,7 +16,7 @@ The original BF16 prepass and NF4 trainer had a measured initialization gap. Ret
 | --- | --- | --- |
 | Part A, sampler and A2 | A1 shared-prefix/batched sampling, A2 schema pruning, pinned Q4_K_M base and campus verifier exist. The earlier three-way timing run was a one-task smoke. | Matched multi-task naive/shared/pruned CPU timing, peak RSS, reward and serialized prompt KV, with same-machine STREAM data. |
 | Part B, losses and CPU checks | DPO, corrected B2 and naive B2 are implemented. C1 original replay matched 20 stored completions exactly. C2-C4 are implemented and were rerun in the audit. | Keep timestamped smoke/check outputs for the exact upcoming training revision. Rerun C1 on fresh data. |
-| C5 | Original DPO matched 9/20 on Q4_K_M, with fixed-target perplexity 1.7546 HF and 1.6739 GGUF. The retuned BF16 adapter matched 0/20 on Q4_K_M and 19/20 on F16. | Finish the original DPO F16 diagnostic and record it separately from the required Q4_K_M result. |
+| C5 | Original DPO matched 9/20 on Q4_K_M, with fixed-target perplexity 1.7546 HF and 1.6739 GGUF. The retuned BF16 adapter matched 0/20 on Q4_K_M and 19/20 on F16. The base-only Q4_K_M control matched 0/20, with 16.10% mean matched prefix and perplexity 1.5252 HF versus 1.4945 GGUF. | Record the unmet Q4_K_M agreement criterion. Finish the adapter split diagnostics, weight-noise ratios and original DPO F16 control. |
 | Part C before Round 2 | Original Round 0 has 212 training tasks, 1,696 samples, 126/212 uniform groups, and 94 length-matched pairs. BF16 prepass and three QLoRA checkpoints are available. | Original DPO fresh rollouts, calibration and pairs, followed by Round 2 prepass and warm-start jobs. |
 | Part C evaluation | Base: 13.13% pass@1 and 32.28% pass@8. Original DPO: 29.84% and 49.05%. Corrected B2: 14.06% and 35.10%. Naive B2: 13.91% and 36.17%. Supplementary BF16 DPO: 15.31% and 31.17%. | Both Round 2 policy rows. Controls need the same protocol when comparing rewards. |
 | Analysis and submission | Original token-gap data, data-efficiency counts and same-laptop Project 1 STREAM data exist. | Finish stale ESS, controls, benchmark and training plots, report, and talk. Capture actual GPU allocations and failed jobs in the ledger. |

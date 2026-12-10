@@ -1,0 +1,8 @@
+Paired per-task comparison, 40 held-out tasks x 16 samples; task-level bootstrap (10k)
+fresh-r2 - corrected-r2 pass@1: +9.22 pts, 95% CI [+4.69, +14.53], tasks better/worse 15/2
+fresh-r2 - corrected-r2 pass@8: +6.68 pts, 95% CI [+1.53, +13.39], tasks better/worse 10/1
+cap1-r2 - corrected-r2 pass@1: +0.16 pts, 95% CI [-2.03, +2.50], tasks better/worse 6/9
+cap1-r2 - corrected-r2 pass@8: +1.96 pts, 95% CI [-2.84, +7.48], tasks better/worse 4/5
+fresh-r2 - cap1-r2 pass@1: +9.06 pts, 95% CI [+4.69, +14.06], tasks better/worse 16/1
+fresh-r2 - cap1-r2 pass@8: +4.72 pts, 95% CI [+0.93, +10.54], tasks better/worse 10/0
+tasks solved at least once: {'corrected-r2': 19, 'fresh-r2': 20, 'cap1-r2': 19, 'dpo-r2': 9}

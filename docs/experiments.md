@@ -86,3 +86,30 @@ pass@1 and pass@8 estimates from 16 samples.
 Keep `2e-5` for the main runs. For Analysis Q5, compare a separate run at
 `--lr 1e-4` while holding the training data, initialization, objectives, and
 evaluation seeds fixed.
+
+## Final ablation used in the report
+
+The completed ablation changes only the importance-weight cap from 2 to 1 on
+mixed B2 Round 2. It uses the same data, 346 updates and matched held-out
+sampling protocol. The learning-rate change above is an unrun alternative.
+See [the submission closeout](SUBMISSION_CLOSEOUT.md) for results.
+
+## Original NF4 runs used in the submission
+
+The BF16 LoRA examples above are supplemental. The main 1B comparison used
+`configs/bhaskera-qlora.yaml`, rank 16 and alpha 32 with attention and MLP
+targets, AdamW at `2e-5`, and two epochs. The trainer's prepass forces BF16
+with quantization disabled. Use the same YAML and reference settings when
+creating and consuming a cache.
+
+For R1, score Round 0 groups once with no warm-start adapter. Train DPO from
+`results/pairs0.jsonl` and train both B2 variants on `results/round0.jsonl`.
+For R2, collect `results/round1.jsonl` using the DPO R1 GGUF adapter, then use
+`--initial-adapter results/dpo-r1 --reference base` in both prepass and training.
+The fixed base reference preserves a common preference baseline across rounds.
+Use the R2 **pair** cache for DPO with `--objective dpo --pairs results/pairs1.jsonl`
+on fresh rollouts, and the **group** cache for corrected B2 on fresh plus stale
+rollouts. Pass the appropriate cache via `--score-cache`. For the existing
+equal-update fresh-only control use 346 updates. For the cap ablation retain
+mixed data and set `--cap 1`. See the artifact manifest and GPU ledger for the
+actual experiment files and jobs.
