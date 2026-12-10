@@ -1,7 +1,8 @@
 {
   "source_archives_sha256": {
     "round2-cpu-results.zip": "f22f5383ecc1f55143123523440fa47c8ab28d1de498a5cfdd181510be17ebdb",
-    "dpo-r2-f16-results.zip": "057e58716267fc60c58761235a78c32f1afd6ae1f3d9c5f75f3c69f5b1d433b1"
+    "dpo-r2-f16-results.zip": "057e58716267fc60c58761235a78c32f1afd6ae1f3d9c5f75f3c69f5b1d433b1",
+    "bonus-llama3b-cpu-results.zip": "cd63403acbd2239b8b1c339040ad86596aead09634df30f8e412078d24f5b62e"
   },
   "metrics": {
     "corrected-r2": {
@@ -33,6 +34,18 @@
       "pass@8": 0.2882226107226107,
       "correct": 43.0,
       "samples": 640
+    },
+    "llama3b-base": {
+      "pass@1": 0.346875,
+      "pass@8": 0.7804292929292929,
+      "correct": 222.0,
+      "samples": 640
+    },
+    "llama3b-dpo": {
+      "pass@1": 0.2265625,
+      "pass@8": 0.28500000000000003,
+      "correct": 145.0,
+      "samples": 640
     }
   },
   "local_verifier_differences": [
@@ -63,5 +76,10 @@
     "results/cpu-20261210-evening/r2-f16-wave1.jsonl": "87bac7aeec475cf573ce6127f5b4d1f6e30215abf41f40716482b87c9dcbedac",
     "results/cpu-20261210-evening/r2-f16-wave2.jsonl": "fa76d4f9cbb37bdf51610b21c845a71fcfda159e48b6db856c287fdd90cdb34f",
     "results/cpu-20261210-evening/run-environment.txt": "99d90e62d43cd0ee95cdc733d315e0ea66fdd3ab020e3972af3bad32f7261930"
+  },
+  "llama3b": {
+    "job": 820681,
+    "adapter_sha256": "aca326ce2703fb76990afcd4c3a5acead2d8270904100d5f51e241c6fab6aeb9",
+    "base_sha256": "db136d8983214bc4cc83987b4cfb41121097d69fa4ce2bb140cbfaebb74b46e8"
   }
 }

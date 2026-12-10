@@ -5,6 +5,10 @@ and Q4_K_M. BF16 teacher-forced scoring and NF4 QLoRA training run in
 Bhaskera on the A100. The repository also includes the completed KTO bonus
 code and the 3B rollout collector.
 
+### Llama 3.2 3B bonus
+
+On 40 held-out tasks with 16 samples each, the 3B Q4_K_M base scored 34.69% pass@1 and 78.04% pass@8 (222/640 correct). DPO job 820681 scored 22.66% and 28.50% (145/640). DPO reduced pass@1 by 12.03 percentage points and pass@8 by 49.54. See [verified metrics](docs/returned-results.json).
+
 ## Submission
 
 | Item | Location |
