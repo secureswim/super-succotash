@@ -21,7 +21,7 @@ The required held-out table is complete. The returned Round 2 B2 results match t
 - **Data use.** Round 0 had 94 length-matched preference pairs using 188 distinct completion positions versus 688 for B2. Round 1 had 106 pairs using 212 positions versus 696 for B2. The B2 counts are the completions in mixed-reward groups. Round 1 DPO achieved better held-out scores while using fewer completion positions.
 - **DPO R2.** Fixed-score replay found that 103/106 chosen responses lost likelihood (median -14.1 nats), while rejected responses fell by a median 46.9 nats. This supports likelihood displacement during preference fitting. The reference choice remains an untested causal explanation. The Q4 R1-to-R2 drop persisted on F16 (R1 34.53% / 49.72%, R2 6.72% / 28.82%). The F16 table uses rewards recorded by the archived runner. Local replay disagreed on one R2 F16 answer because the local SQLite build lacks CONCAT. This affects only a supplemental row. The fixed base reference anchors the preference margin to the same model across rounds.
 - **KTO bonus complete.** 35.00% / 49.32%, versus DPO R1's 29.84% / 49.05% on paired prompts and seeds.
-- **3B bonus partial.** NF4 QLoRA training and GGUF adapter conversion completed. No 3B held-out results were available at closeout. Round 3 is on hold. The asynchronous evaluation and supplemental BF16 held-out suite are excluded from final claims. No new model runs are planned.
+- **3B bonus evaluated.** The Q4_K_M base reached 34.69% pass@1 and 78.04% pass@8. The DPO adapter reached 22.66% and 28.50%. Both scores reproduced from the saved rewards over 640 samples per policy. Round 3 is on hold. The asynchronous implementation is available, and its held-out evaluation is outstanding.
 
 ## Assignment check
 
@@ -37,8 +37,8 @@ The required held-out table is complete. The returned Round 2 B2 results match t
 
 ## Items still left
 
-1. Record the completed 3B scoring and successful training elapsed times from Slurm if available. Job 820681 is the training retry. Job 820679's failed 2:08 is now logged. The recorded 95.63 GPU-minutes is a lower bound until the missing 3B accounting is added. Keep the bonus provisional in the absence of its returned evaluation.
+1. Add the elapsed times for successful 3B scoring and training if the records are available. The recorded 95.63 GPU-minutes is a lower bound.
 2. Fill group and presenter details and apply the course's common slide template. Rehearse with the speaker notes.
-3. Submit the `submission/ldls-final` branch, four-page report and slides through the course's usual process. The course submission itself must still be made.
+3. Submit the `main` branch, four-page report and slides through the course's usual process. The course submission itself must still be made.
 
 No required experiment needs to be started for this closeout. C5's unmet criterion remains a reported finding.
