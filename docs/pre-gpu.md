@@ -73,7 +73,16 @@ eight completions per task as the zero-shot pilot. Compare the uniform group
 fraction, mean reward, and available preference pairs. The examples are shared
 across prompts, and the rollout records their checksum and the actual messages.
 
-## Training checks
+## Correctness checks
+
+| Check | Entry point |
+| --- | --- |
+| C1 behavior log-probabilities | Run the sampler `check` command above with the original sampler, GGUF, context, thread count and adapter, if used. |
+| C2 toy bandit and C4 on-policy gradient | Run `python -m unittest tests.test_losses`. |
+| C3 DPO reference | Install `requirements-reference.txt` in a CPU environment and run `python -m tests.check_trl`. |
+| C5 adapter round trip | Follow [adapter conversion and C5](experiments.md#adapter-conversion-and-c5) with the original DPO adapter. See the [measured outcome](SUBMISSION_CLOSEOUT.md#assignment-check). |
+
+## Training smoke tests
 
 ```sh
 python -m unittest discover -s tests
@@ -96,7 +105,7 @@ to the exact snapshot used by `scripts/prepare_model.py`. After verification,
 an example submission for corrected policy gradient is:
 
 ```sh
-sbatch --account=nsmext --reservation=bhaskera slurm/train.sbatch \
+sbatch --account="$ACCOUNT" --reservation="$RESERVATION" slurm/train.sbatch \
   --objective corrected --config configs/bhaskera.yaml \
   --rollouts results/round0.jsonl --output results/corrected-r1
 ```

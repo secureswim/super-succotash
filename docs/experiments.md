@@ -4,7 +4,32 @@ Use the pinned checkpoint, matched GGUF, and validated round-0 data from
 [pre-GPU setup](pre-gpu.md). The shell commands run from the repository root.
 Set the cluster account and reservation to your current allocation.
 
-## Round 1
+## Round 1 submission runs
+
+Run the following from the repo root in Bash after loading the course GPU
+environment and setting `ACCOUNT` and `RESERVATION` for your allocation. These
+commands use the current trainer. The original B2 trio used 424 updates per
+policy including uniform-reward groups. The current corrected B2 trainer
+filters zero-variance groups. Use the archived checkpoints and hashes to
+reproduce the reported evaluation.
+
+```bash
+cfg=configs/bhaskera-qlora.yaml
+submit=(sbatch --parsable --account="${ACCOUNT:?set ACCOUNT}" --reservation="${RESERVATION:?set RESERVATION}")
+score_job=$("${submit[@]}" slurm/train.sbatch --config "$cfg" \
+  --rollouts results/round0.jsonl --prepass-output results/scores0.json)
+for objective in dpo corrected naive; do
+  extra=()
+  if [[ "$objective" == dpo ]]; then
+    extra+=(--pairs results/pairs0.jsonl)
+  fi
+  "${submit[@]}" --dependency="afterok:${score_job%%;*}" slurm/train.sbatch \
+    --config "$cfg" --objective "$objective" --rollouts results/round0.jsonl \
+    --score-cache results/scores0.json --output "results/${objective}-r1" "${extra[@]}"
+done
+```
+
+## Supplemental BF16 Round 1
 
 Regenerate the unquantized BF16 teacher-forced cache after switching from NF4
 to BF16 LoRA. The cache fingerprint includes the YAML bytes. Train each
@@ -33,9 +58,9 @@ llama.cpp checkout and the exact base snapshot used for the GGUF.
 
 ```sh
 python /path/to/llama.cpp/convert_lora_to_gguf.py --base /path/to/snapshot \
-  --outfile models/corrected-r1.gguf results/corrected-r1
-python -m evaluation.roundtrip --hf /path/to/snapshot --peft results/corrected-r1 \
-  --sampler build/ldls_sampler --model models/round0-q4_k_m.gguf --adapter models/corrected-r1.gguf
+  --outfile models/dpo-r1.gguf results/dpo-r1
+python -m evaluation.roundtrip --hf /path/to/snapshot --peft results/dpo-r1 \
+  --sampler build/ldls_sampler --model models/round0-q4_k_m.gguf --adapter models/dpo-r1.gguf
 ```
 
 C5 compares greedy token sequences across 20 training prompts and teacher-forces
@@ -70,11 +95,20 @@ waves to keep their seed ranges distinct from training. Use the same
 prompt, quantization, and sampling settings across all six models, with
 `--adapter` set to the relevant GGUF adapter for trained policies. Pass the
 matching HF snapshot with `--hf-tokenizer` in every collection.
-Use the adopted prompt for all policies, including the base. If calibration
-selects the few-shot prefix, pass the same `--few-shot` file in both waves.
+The archived 1B evaluation used the unpruned HF chat template with
+`--date-string "26 Jul 2024"`, 3 threads, a 4,096-token context, a 384-token
+generation limit and shared sampling. Here is the base arm. For a trained
+policy, add its `--adapter` before `collect` and use unique output paths.
 
-```sh
-python -m evaluation.pass_at_k results/base-eval-1.jsonl results/base-eval-2.jsonl
+```bash
+for seed in 1000042 1010042; do
+  python -m sampler.rollouts --sampler ./build/ldls_sampler \
+    --model models/round0-q4_k_m.gguf --threads 3 --context 4096 collect \
+    --split heldout --seed "$seed" --count 8 --max-tokens 384 \
+    --hf-tokenizer /path/to/snapshot --date-string "26 Jul 2024" \
+    --output "results/base-eval-${seed}.jsonl"
+done
+python -m evaluation.pass_at_k results/base-eval-1000042.jsonl results/base-eval-1010042.jsonl
 ```
 
 The evaluator checks that both waves cover all held-out tasks, have distinct

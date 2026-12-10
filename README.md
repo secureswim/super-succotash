@@ -5,11 +5,9 @@ and Q4_K_M. BF16 teacher-forced scoring and NF4 QLoRA training run in
 Bhaskera on the A100. The repository also includes the completed KTO bonus
 code and the 3B rollout collector.
 
-### Llama 3.2 3B bonus
-
-On 40 held-out tasks with 16 samples each, the 3B Q4_K_M base scored 34.69% pass@1 and 78.04% pass@8 (222/640 correct). The DPO adapter scored 22.66% and 28.50% (145/640). DPO reduced pass@1 by 12.03 percentage points and pass@8 by 49.54. See [verified metrics](docs/returned-results.json).
-
 ## Submission
+
+Use the `main` branch as the submission link. The four-page report includes the six required held-out results and required plots. The closeout records the check outcomes and remaining course hand-in items.
 
 | Item | Location |
 | --- | --- |
@@ -21,8 +19,11 @@ On 40 held-out tasks with 16 samples each, the 3B Q4_K_M base scored 34.69% pass
 | Result and artifact hashes | [artifact-manifest.json](docs/artifact-manifest.json) · [returned-results.json](docs/returned-results.json) |
 
 All six required held-out evaluations are complete. C5's Q4_K_M agreement
-criterion was not met and is reported as measured. The slides have speaker
-notes and still need the course's common template and team details.
+criterion was not met and is reported as measured. The ten-minute talk draft has speaker notes. Apply the course template and enter the team details before hand-in.
+
+### Llama 3.2 3B bonus
+
+On 40 held-out tasks with 16 samples each, the 3B Q4_K_M base scored 34.69% pass@1 and 78.04% pass@8 (222/640 correct). The DPO adapter scored 22.66% and 28.50% (145/640). DPO reduced pass@1 by 12.03 percentage points and pass@8 by 49.54. See [verified metrics](docs/returned-results.json).
 
 ## Code and experiment archives
 
@@ -42,7 +43,7 @@ Use `main` for the consolidated project. The original feature and handoff branch
 1. Follow [pre-GPU setup](docs/pre-gpu.md) to build the sampler, obtain the
    authorized model and lab assets, collect training rollouts and run C1–C4.
 2. Follow the [experiment runbook](docs/experiments.md) for scoring, both
-   training rounds, adapter conversion, C5 and the held-out sampling settings.
+   NF4 QLoRA training rounds, adapter conversion, C5 and the exact held-out sampling settings.
 3. Restore the local artifacts in the manifest to the listed paths. Large
    model weights, GPU caches and rollouts stay outside Git. The manifest
    records their SHA-256 digests and the returned archive provenance.
