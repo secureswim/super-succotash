@@ -1,0 +1,11 @@
+/handoff/
+/models/
+/rollouts/
+/results/
+/build/
+*.gguf
+*.safetensors
+*.jsonl
+*.zip
+slurm-*.out
+slurm-*.err
