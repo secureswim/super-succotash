@@ -48,8 +48,8 @@
     "bytes": 456
   },
   "docs/ldls-talk-draft.pptx": {
-    "sha256": "0805afb3ad6693a6dec515cd515ed6e3fac9f5fc1e21a86d43a0082a78c69a1e",
-    "bytes": 71915
+    "sha256": "b39fb91c41da60b7b5870f8093a9724ab17b44d1dd0f306019dad00c13e6008a",
+    "bytes": 71838
   },
   "models/cap1-r2-f32.gguf": {
     "sha256": "832b8514dfcb555bd3ab989b3265121b16bbbe5899c4839803f348d935098a76",

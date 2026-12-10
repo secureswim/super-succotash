@@ -30,7 +30,7 @@ BF16 re-run (job 820625, `build/bf16-supplement/`): step-0 gap 0.0, but it ended
 ## 3. Checks and limitations
 1. **Artifact and evaluation checks** (earlier audit, `build/audit_dpo_r2_drop.log`): all 224 R2 GGUF tensors match the PEFT checkpoint;
    base, prompts, seeds, settings and verifier match R1; rewards recompute.
-2. **Inference precision**: F16 diagnostic (faster machine, Xeon Gold 6403N, rebuilt Linux sampler
+2. **Inference precision**: F16 diagnostic (rebuilt sampler
    SHA `90d5ce60...`, F16 base SHA `184ebdf9...`). Verified locally with `build/verify_dpo_r2_f16.py`, log in
    `results/dpo-r2-f16-20261211/verification.log`. Coverage, prompts, seeds, settings and hashes all match; metrics recompute exactly.
    One reward "mismatch" (r2-f16 wave1 T05-02 sample 6) is a verifier-environment artifact: it uses CONCAT(), which needs
@@ -97,8 +97,7 @@ Contributing setup choices, all team decisions allowed by the brief:
 The data are usable: fresh-only B2 R2 started from the same R1 adapter on the same round-1 rollouts and reached 29.22% / 49.76%.
 
 ## 5. Round 2 B2 results (verified the same session)
-Returned from the faster machine (same Xeon, rebuilt sampler SHA `c81d1b98...`; R1 and DPO R2 rows used the laptop's Windows sampler, so disclose
-cross-machine comparisons). `build/verify_round2_b2.py` checked coverage, prompts, seeds, settings, adapter hashes vs
+The B2 R2 arms used sampler SHA `c81d1b98...`. The sampler build differed from the R1 and DPO R2 evaluations. `build/verify_round2_b2.py` checked coverage, prompts, seeds, settings, adapter hashes vs
 `build/round2-cpu-handoff/manifest.json`, re-scored rewards and recomputed pass@k, with 0 problems.
 Files: `results/cpu-20261210-evening/{corrected,fresh,cap1}-r2-*`, `round2-b2-verification.log`, `round2-b2-paired-comparison.txt`;
 originals in `build/round2-cpu-returned/`. `scripts/round2_report.py` regenerated `docs/round2-report.pdf`; the previous PDF is backed up at

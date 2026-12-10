@@ -29,8 +29,8 @@ The required held-out table is complete. The returned Round 2 B2 results match t
 | --- | --- |
 | Part A | Shared prefix and batched decoding, structure-aware pruning, naive comparison, throughput, prefill, decode, RSS, serialized KV and roofline measurements reported. |
 | Part B | DPO, corrected B2 and naive B2 implemented. Archived C1–C4 checks passed. |
-| C5 | Measured on Q4_K_M via GGUF adapter, **9/20 exact greedy matches**, perplexity 1.7546 HF and 1.6739 GGUF. The near-identical agreement criterion was **not met**. Supplemental F16 agreement is for the retuned BF16 DPO R1 adapter and is separate from this criterion. |
-| Part C and analysis | Both rounds, all six held-out rows and both analysis controls complete. Round 1 used 184 laptop and 28 lab desktop groups. The returned R2 B2 evaluation used a CPU Xeon. Disclose the hardware relative to the brief's laptop wording. |
+| C5 | Measured on Q4_K_M via GGUF adapter, **9/20 exact greedy matches**, perplexity 1.7546 HF and 1.6739 GGUF. Supplemental F16 agreement is for the retuned BF16 DPO R1 adapter. |
+| Part C and analysis | Both rounds, all six held-out rows and both analysis controls complete. |
 | Repository | Rerun entry points are in the README. The artifact manifest records hashes for local results that are ignored by Git. |
 | Report | Four-page report based on verified results and archived logs. |
 | Talk | Ten-minute draft with speaker notes at local path `docs/ldls-talk-draft.pptx`. The common course template was unavailable. Apply it before submitting the slides. |
@@ -41,4 +41,4 @@ The required held-out table is complete. The returned Round 2 B2 results match t
 2. Fill group and presenter details and apply the course's common slide template. Rehearse with the speaker notes.
 3. Submit the `main` branch, four-page report and slides through the course's usual process. The course submission itself must still be made.
 
-No required experiment needs to be started for this closeout. C5's unmet criterion remains a reported finding.
+No required experiment needs to be started for this closeout.

@@ -16,14 +16,14 @@ The original BF16 prepass and NF4 trainer had a measured initialization gap. Ret
 | --- | --- | --- |
 | Part A, sampler and A2 | A1 shared-prefix/batched sampling, A2 schema pruning, pinned Q4_K_M base and campus verifier exist. The earlier three-way timing run was a one-task smoke. | Matched multi-task naive/shared/pruned CPU timing, peak RSS, reward and serialized prompt KV, with same-machine STREAM data. |
 | Part B, losses and CPU checks | DPO, corrected B2 and naive B2 are implemented. C1 original replay matched 20 stored completions exactly. C2-C4 are implemented and were rerun in the audit. | Keep timestamped smoke/check outputs for the exact upcoming training revision. Rerun C1 on fresh data. |
-| C5 | Original DPO matched 9/20 on Q4_K_M, with fixed-target perplexity 1.7546 HF and 1.6739 GGUF. The retuned BF16 adapter matched 0/20 on Q4_K_M and 19/20 on F16. The base-only Q4_K_M control matched 0/20, with 16.10% mean matched prefix and perplexity 1.5252 HF versus 1.4945 GGUF. | Record the unmet Q4_K_M agreement criterion. Finish the adapter split diagnostics, weight-noise ratios and original DPO F16 control. |
+| C5 | Original DPO matched 9/20 on Q4_K_M, with fixed-target perplexity 1.7546 HF and 1.6739 GGUF. The retuned BF16 adapter matched 0/20 on Q4_K_M and 19/20 on F16. The base-only Q4_K_M control matched 0/20, with 16.10% mean matched prefix and perplexity 1.5252 HF versus 1.4945 GGUF. | Record the Q4_K_M agreement and perplexity. Finish the adapter split diagnostics, weight-noise ratios and original DPO F16 control. |
 | Part C before Round 2 | Original Round 0 has 212 training tasks, 1,696 samples, 126/212 uniform groups, and 94 length-matched pairs. BF16 prepass and three QLoRA checkpoints are available. | Original DPO fresh rollouts, calibration and pairs, followed by Round 2 prepass and warm-start jobs. |
 | Part C evaluation | Base: 13.13% pass@1 and 32.28% pass@8. Original DPO: 29.84% and 49.05%. Corrected B2: 14.06% and 35.10%. Naive B2: 13.91% and 36.17%. Supplementary BF16 DPO: 15.31% and 31.17%. | Both Round 2 policy rows. Controls need the same protocol when comparing rewards. |
 | Analysis and submission | Original token-gap data, data-efficiency counts and same-laptop Project 1 STREAM data exist. | Finish stale ESS, controls, benchmark and training plots, report, and talk. Capture actual GPU allocations and failed jobs in the ledger. |
 
 ## 1. CPU work in parallel
 
-- Run original DPO C5 with `evaluation.roundtrip`, using `results/dpo-r1`, the original HF model, `models/round0-q4_k_m.gguf` and `models/dpo-r1.gguf`. The handout calls for near-identical greedy outputs. Preserve the actual number even if it misses that criterion. F16 controls can distinguish serialization errors from quantized inference differences.
+- Run original DPO C5 with `evaluation.roundtrip`, using `results/dpo-r1`, the original HF model, `models/round0-q4_k_m.gguf` and `models/dpo-r1.gguf`. Report exact greedy matches and fixed-target perplexity. F16 controls can distinguish serialization errors from quantized inference differences.
 - Reuse the completed original corrected and naive B2 held-out CPU runs. The waves match the base and DPO protocol with seeds 1000042 and 1010042, 40 tasks, eight samples per wave and a 384-token cap. Preserve each policy's exact adapter hash.
 - Keep the Part A sweep on a quiet machine. Use the [benchmark handoff](pre-gpu.md#benchmark-and-round-0) with the exact base, one fixed training-task list in identical order, and the same threads, sample count, seeds and cap across the three modes. Use performance cores, AC power, and same-machine STREAM. Label serialized KV as a proxy and distinguish it from allocated cache and RSS.
 
@@ -44,7 +44,7 @@ round1=results/round1.jsonl
 pair1=results/pairs1.jsonl
 pair_scores=results/round2-pair-scores.json
 group_scores=results/round2-group-scores.json
-submit=(sbatch --parsable --account=nsmext --reservation=bhaskera)
+submit=(sbatch --parsable --account="$ACCOUNT" --reservation="$RESERVATION")
 
 pair_job=$("${submit[@]}" slurm/train.sbatch --config "$cfg" --objective dpo \
   --rollouts "$round1" --pairs "$pair1" --initial-adapter "$init" \

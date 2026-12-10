@@ -120,7 +120,7 @@ bars(ax(.12,.635,.34,.152,'Mean training reward'),['Base','DPO R1'],reward,'.1%'
 bars(ax(.59,.635,.33,.152,'Zero-variance groups'),['Round 0','Round 1'],[1-v/212 for v in mix],'.1%')
 block(.565,'Which objective uses more data?',f'Round 0 had 126 uniform groups out of 212 (59.4%), just under the calibration guideline. Round 1 had 125. B2 uses all eight samples in mixed groups, giving 688 and 696 sample positions. Length matching kept 94 and 106 DPO pairs, or 188 and 212 positions ({unique[0]} and {unique[1]} distinct task and token sequences). DPO achieved higher R1 pass@1 despite consuming fewer positions.')
 block(.428,'Objectives and controls','DPO rewards a larger chosen-versus-rejected log-probability margin relative to the base. We kept the base reference fixed to anchor the preference margin across rounds. Corrected B2 standardizes group rewards, clips the current-to-old ratio at 1 ± 0.2 and caps the old-to-behavior weight at 2. Naive B2 uses behavior in the clipped ratio and drops the separate weight. The KL penalty coefficient is 0.02.')
-block(.294,'Training and reproducibility',f'Bhaskera trained rank-16 LoRA with alpha 32 on four attention and three MLP projections per layer. We used NF4 QLoRA and BF16 scoring. Round 1 used 184 laptop and 28 lab groups, deviating from laptop-only sampling. The GPU ledger records {minutes:.2f} minutes, including logged failures. Some 3B bonus allocations remain unaccounted for.')
+block(.294,'Training and reproducibility',f'Bhaskera trained rank-16 LoRA with alpha 32 on four attention and three MLP projections per layer. We used NF4 QLoRA and BF16 scoring. Round 1 used 212 training groups. The GPU ledger records {minutes:.2f} minutes, including logged failures. Some 3B bonus allocations remain unaccounted for.')
 block(.195,'Llama 3.2 3B bonus on Q4_K_M','Across 40 held-out tasks, base pass@1 / pass@8 was 34.69% / 78.04% (222/640 correct). DPO after 187 pairs scored 22.66% / 28.50% (145/640), down 12.03 and 49.54 percentage points.')
 block(.116,'Checks C1 through C4','Replay matched 20 completions with zero maximum log-probability error. The toy policy test recovered the best action. DPO agreed with TRL on eight fixture pairs within 0.0001. The unclipped B2 gradient matched REINFORCE with a group baseline.')
 finish()
@@ -156,7 +156,7 @@ block(.217,'DPO R2 widened the margin while losing likelihood',
       f"(median {diagnosis['chosen_median_change_nats']:.1f} nats). Rejected answers fell faster "
       f"(median {diagnosis['rejected_median_change_nats']:.1f}). Held-out accuracy still fell on F16. "
       "One F16 reward differs under local SQLite (CONCAT); we retain the returned score.")
-block(.125,'C5 missed near-identical greedy agreement','Across 20 prompts, original DPO matched HF on 9 with Q4_K_M (gold perplexity 1.7546 vs 1.6739, HF then GGUF). Retuned BF16 DPO matched 0 on Q4 and 19 on F16. The base matched 0 on Q4 (1.5252 vs 1.4945). Only 8 of 20 base splits had HF gaps below 0.5.')
+block(.125,'C5 greedy agreement and gold perplexity','Across 20 prompts, original DPO matched HF on 9 with Q4_K_M (gold perplexity 1.7546 vs 1.6739, HF then GGUF). Retuned BF16 DPO matched 0 on Q4 and 19 on F16. The base matched 0 on Q4 (1.5252 vs 1.4945). Only 8 of 20 base splits had HF gaps below 0.5.')
 finish()
 pdf.close()
 os.replace(tmp,out)

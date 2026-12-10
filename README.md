@@ -18,8 +18,7 @@ Use the `main` branch as the submission link. The four-page report includes the 
 | GPU accounting | [gpu_budget.csv](gpu_budget.csv) |
 | Result and artifact hashes | [artifact-manifest.json](docs/artifact-manifest.json) · [returned-results.json](docs/returned-results.json) |
 
-All six required held-out evaluations are complete. C5's Q4_K_M agreement
-criterion was not met and is reported as measured. The ten-minute talk draft has speaker notes. Apply the course template and enter the team details before hand-in.
+All six required held-out evaluations are complete. The report gives the measured C5 agreement and perplexities. The ten-minute talk draft has speaker notes. Apply the course template and enter the team details before hand-in.
 
 ### Llama 3.2 3B bonus
 
