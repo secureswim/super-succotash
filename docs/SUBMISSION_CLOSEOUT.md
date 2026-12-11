@@ -36,9 +36,20 @@ The required held-out table is complete. The returned Round 2 B2 results match t
 | Report | Four-page report based on verified results and archived logs. |
 | Talk | Ten-minute draft with speaker notes at local path `docs/ldls-talk-draft.pptx`. The common course template was unavailable. Apply it before submitting the slides. |
 
+## GPU budget
+
+The brief provides about 5 A100-hours per team. Its approximately two-hour
+schedule is an estimate for the 1B experiments. The [GPU ledger](../gpu_budget.csv)
+documents at least **100.37 GPU-minutes**, including failed jobs. The total
+combines 95.63 minutes already recorded and 4.74 minutes from the two async
+trainer start-to-publication windows. These windows exclude Slurm startup and
+shutdown time. The successful 3B job has an unknown elapsed time, recorded as
+a blank. There is no documented overrun of the team allowance. The exact
+total requires Slurm accounting for the three outstanding durations.
+
 ## Items still left
 
-1. Add the elapsed times for successful 3B scoring and training if the records are available. The recorded 95.63 GPU-minutes is a lower bound.
+1. Replace the provisional and missing GPU durations with Slurm elapsed times when available.
 2. Fill group and presenter details and apply the course's common slide template. Rehearse with the speaker notes.
 3. Submit the `main` branch, four-page report and slides through the course's usual process. The course submission itself must still be made.
 

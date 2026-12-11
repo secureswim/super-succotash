@@ -1,25 +1,28 @@
-date,job_id,purpose,minutes,outcome
-2026-12-04,817618,Round 0 BF16 scoring prepass,2.9000,completed
-2026-12-04,817620,Round 1 DPO first attempt,1.9500,failed missing bitsandbytes
-2026-12-06,818434,Round 1 DPO,3.2833,completed
-2026-12-06,818436,Round 1 corrected B2,6.0833,completed
-2026-12-06,818437,Round 1 naive policy gradient,6.1333,completed
-2026-12-09,820354,Retuned Round 0 BF16 scoring prepass,2.7167,completed
-2026-12-09,820355,Retuned Round 1 BF16 DPO with group score cache,2.6667,completed initial score mismatch
-2026-12-09,820363,Retuned Round 1 BF16 DPO matched-score attempt,0.0167,failed python command not found
-2026-12-09,820367,Retuned Round 1 BF16 DPO matched-score retry,2.8167,completed
-2026-12-10,820482,KTO bonus NF4 QLoRA training and BF16 reference scoring,8.3333,completed
-2026-12-10,820536,r2-pair,2.7667,completed
-2026-12-10,820537,r2-group,4.9500,completed
-2026-12-10,820538,r2-dpo,3.2000,completed
-2026-12-10,820539,r2-b2,5.3000,completed
-2026-12-10,820553,r2-fresh,5.3333,completed
-2026-12-10,820554,r2-cap1,5.1167,completed
-2026-12-10,820564,Round 2 BF16 and NF4 precision diagnostic,2.9167,completed
-2026-12-10,820623,bf-pairs,2.8333,completed
-2026-12-10,820624,bf-groups,4.9500,completed
-2026-12-10,820625,bf-dpo,3.0500,completed
-2026-12-10,820626,bf-mixed,5.3833,completed
-2026-12-10,820627,bf-fresh,5.4500,completed
-2026-12-10,820628,bf-cap1,5.3500,completed
-2026-12-11,820679,3B DPO NF4 first attempt,2.1333,failed missing bitsandbytes
+date,job_id,purpose,minutes,outcome,duration_basis
+2026-12-04,817618,Round 0 BF16 scoring prepass,2.9000,completed,recorded
+2026-12-04,817620,Round 1 DPO first attempt,1.9500,failed missing bitsandbytes,recorded
+2026-12-06,818434,Round 1 DPO,3.2833,completed,recorded
+2026-12-06,818436,Round 1 corrected B2,6.0833,completed,recorded
+2026-12-06,818437,Round 1 naive policy gradient,6.1333,completed,recorded
+2026-12-09,820354,Retuned Round 0 BF16 scoring prepass,2.7167,completed,recorded
+2026-12-09,820355,Retuned Round 1 BF16 DPO with group score cache,2.6667,completed initial score mismatch,recorded
+2026-12-09,820363,Retuned Round 1 BF16 DPO matched-score attempt,0.0167,failed python command not found,recorded
+2026-12-09,820367,Retuned Round 1 BF16 DPO matched-score retry,2.8167,completed,recorded
+2026-12-10,820482,KTO bonus NF4 QLoRA training and BF16 reference scoring,8.3333,completed,recorded
+2026-12-10,820536,r2-pair,2.7667,completed,recorded
+2026-12-10,820537,r2-group,4.9500,completed,recorded
+2026-12-10,820538,r2-dpo,3.2000,completed,recorded
+2026-12-10,820539,r2-b2,5.3000,completed,recorded
+2026-12-10,820553,r2-fresh,5.3333,completed,recorded
+2026-12-10,820554,r2-cap1,5.1167,completed,recorded
+2026-12-10,820564,Round 2 BF16 and NF4 precision diagnostic,2.9167,completed,recorded
+2026-12-10,820623,bf-pairs,2.8333,completed,recorded
+2026-12-10,820624,bf-groups,4.9500,completed,recorded
+2026-12-10,820625,bf-dpo,3.0500,completed,recorded
+2026-12-10,820626,bf-mixed,5.3833,completed,recorded
+2026-12-10,820627,bf-fresh,5.4500,completed,recorded
+2026-12-10,820628,bf-cap1,5.3500,completed,recorded
+2026-12-11,820679,3B DPO NF4 first attempt,2.1333,failed missing bitsandbytes,recorded
+2026-12-11,820681,3B DPO NF4 successful run,,completed,Slurm elapsed unavailable
+2026-12-11,820743,Async B2 pilot update 1,1.9067,completed,"Trainer start to publication, lower bound"
+2026-12-11,820746,Async B2 pilot update 2,2.8333,completed,"Trainer start to publication, lower bound"
