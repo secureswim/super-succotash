@@ -40,16 +40,16 @@ The required held-out table is complete. The returned Round 2 B2 results match t
 
 The brief provides about 5 A100-hours per team. Its approximately two-hour
 schedule is an estimate for the 1B experiments. The [GPU ledger](../gpu_budget.csv)
-documents at least **100.37 GPU-minutes**, including failed jobs. The total
-combines 95.63 minutes already recorded and 4.74 minutes from the two async
-trainer start-to-publication windows. These windows exclude Slurm startup and
-shutdown time. The successful 3B job has an unknown elapsed time, recorded as
-a blank. There is no documented overrun of the team allowance. The exact
-total requires Slurm accounting for the three outstanding durations.
+documents at least **104.79 GPU-minutes**, including failed jobs. This
+includes the successful 3B job at 4 minutes 25 seconds, measured by Slurm, and
+4.74 minutes from two async trainer start-to-publication windows. The async
+windows exclude Slurm startup and shutdown time. There is no documented
+overrun of the team allowance. The exact total requires official elapsed
+times for the two async jobs.
 
 ## Items still left
 
-1. Replace the provisional and missing GPU durations with Slurm elapsed times when available.
+1. Replace the two provisional async durations with Slurm elapsed times when available.
 2. Fill group and presenter details and apply the course's common slide template. Rehearse with the speaker notes.
 3. Submit the `main` branch, four-page report and slides through the course's usual process. The course submission itself must still be made.
 

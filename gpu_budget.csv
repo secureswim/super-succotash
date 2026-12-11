@@ -23,6 +23,6 @@ date,job_id,purpose,minutes,outcome,duration_basis
 2026-12-10,820627,bf-fresh,5.4500,completed,recorded
 2026-12-10,820628,bf-cap1,5.3500,completed,recorded
 2026-12-11,820679,3B DPO NF4 first attempt,2.1333,failed missing bitsandbytes,recorded
-2026-12-11,820681,3B DPO NF4 successful run,,completed,Slurm elapsed unavailable
+2026-12-11,820681,3B DPO NF4 successful run,4.4167,completed,Slurm sacct elapsed 00:04:25
 2026-12-11,820743,Async B2 pilot update 1,1.9067,completed,"Trainer start to publication, lower bound"
 2026-12-11,820746,Async B2 pilot update 2,2.8333,completed,"Trainer start to publication, lower bound"
