@@ -7,6 +7,23 @@ exits immediately if the queue is empty. Each laptop checks for a newer
 adapter between shards. Rollouts that finish during a GPU job can be used by
 a later job.
 
+## End-to-end pilot
+
+The laptop uploaded four two-task shards, picked up the first GPU update's
+adapter, and used it for new rollouts. The second update consumed four
+groups from policy 0 and two groups from policy 1. The two updates consumed
+eight groups in total. No shard overlapped a GPU optimizer window.
+
+| Policy | Pass@1 | Pass@8 | Correct completions |
+| --- | ---: | ---: | ---: |
+| Starting policy 0 | 21.875% | 49.68% | 14/64 |
+| Final policy 2 | 28.125% | 50.00% | 18/64 |
+
+Both policies used four matched held-out tasks and two waves of eight
+completions per task. Update 2 sequence ESS was 8.99% at lag 1 and 31.68%
+at lag 0. These measurements describe this pilot. See the
+[metrics, update inputs and artifact hashes](pilot-results.json).
+
 ## Before scheduling a GPU job
 
 From the repository root, run the two-update CPU smoke test:
@@ -59,8 +76,13 @@ python -m async_round2.actor --exchange "$LOCAL_EXCHANGE" --remote "$REMOTE_EXCH
   --sampler ./build/ldls_sampler --model "$BASE_GGUF" --hf-tokenizer "$HF_BASE"
 ```
 
-The actors use SSH/rsync to exchange completed shards and GGUF adapters.
-Configure SSH access before starting an unattended run. The actors can also
+The actors exchange completed shards and GGUF adapters through SSH. Windows
+uses native PowerShell OpenSSH and SCP. Linux uses rsync by default and can
+select the same SCP transport with `--openssh`. With the SCP transport,
+provide `--ssh-port` and `--ssh-identity` when your SSH configuration needs
+them. Verify that the same host and key work with `ssh -o BatchMode=yes`
+before leaving the run unattended. Match the baseline prompt date with
+`--date-string` if needed. The actors can also
 use a shared filesystem by using the cluster exchange directly and omitting
 `--remote`. Each laptop works through its own slice of the training tasks
 and keeps all eight completions per task. Match any extra `--few-shot`,
@@ -76,7 +98,7 @@ For example, three updates with hourly earliest start times look like this:
 
 ```sh
 bash async_round2/schedule.sh 3 60 --account="$ACCOUNT" --reservation="$RESERVATION" -- \
-  --exchange "$EXCHANGE" --config configs/bhaskera.yaml \
+  --exchange "$EXCHANGE" --config configs/bhaskera-qlora.yaml \
   --converter "$LLAMA_SOURCE/convert_lora_to_gguf.py" --hf-base "$HF_BASE" --max-groups 16
 ```
 

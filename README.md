@@ -33,7 +33,7 @@ On 40 held-out tasks with 16 samples each, the 3B Q4_K_M base scored 34.69% pass
 | Held-out evaluation and C5 | [Evaluation](evaluation/) and [experiment runbook](docs/experiments.md) |
 | KTO bonus | [KTO training](kto/) |
 | Llama 3B bonus | [Rollout collector](bonus_llama_3b/) and [returned metrics](docs/returned-results.json) |
-| Asynchronous B2 bonus | [Linux and Slurm workflow](async_round2/README.md). The implementation is included. No held-out result is claimed. |
+| Asynchronous B2 bonus | [Pilot results and workflow](async_round2/README.md#end-to-end-pilot). Two updates, four held-out tasks, and a verified adapter feedback loop. |
 
 Use `main` for the consolidated project. The original feature and handoff branches retain the development history. The [3B Round 0 rollout artifact](https://github.com/secureswim/super-succotash/blob/a8366bc88af0746d5ccf26c80aa33d278ff9a751/bonus_llama_3b/results/round0.jsonl) stays at its pinned source commit, alongside the original collector history.
 

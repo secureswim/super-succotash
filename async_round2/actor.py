@@ -1,6 +1,7 @@
 """Keep sampling CPU shards while independently scheduled GPU updates run."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -8,7 +9,8 @@ import time
 from types import SimpleNamespace
 
 from async_round2.exchange import batch_manifests, digest, lock, policies, policy_path, publish_batch
-from environment.campus import load_lab
+from async_round2.openssh import OpenSSHExchange
+from environment.campus import CHAT_TEMPLATE_DATE, load_lab
 from sampler.rollouts import collect
 
 
@@ -29,8 +31,20 @@ def sync(root, remote, worker, *, pull):
     subprocess.run(["rsync", "-rt", *filters, "--", source, target], check=True)
 
 
+def sync_actor(root, args, transport, *, pull):
+    if transport is None:
+        sync(root, args.remote, args.worker, pull=pull)
+    elif pull:
+        transport.pull(root)
+    else:
+        transport.push(root, args.worker)
+
+
 def run(args):
     root = args.exchange
+    transport = None
+    if args.remote and (os.name == "nt" or getattr(args, "openssh", False)):
+        transport = OpenSSHExchange(args.remote, port=args.ssh_port, identity=args.ssh_identity)
     with lock(root, f"actor-{args.worker}"):
         sqlkit, _ = load_lab(args.lab)
         tasks = [task["task_id"] for task in sqlkit.load_tasks("train")]
@@ -41,11 +55,11 @@ def run(args):
         base_sha = digest(args.model)
         existing = batch_manifests(root).values()
         next_sequence = 1 + max((m["sequence"] for m in existing if m["worker"] == args.worker), default=-1)
-        sync(root, args.remote, args.worker, pull=False)
+        sync_actor(root, args, transport, pull=False)
         version_seen = None
         completed = 0
         while args.max_shards is None or completed < args.max_shards:
-            sync(root, args.remote, args.worker, pull=True)
+            sync_actor(root, args, transport, pull=True)
             available = policies(root)
             if not available:
                 raise ValueError("initialize the exchange before starting the actor")
@@ -68,11 +82,12 @@ def run(args):
                     few_shot=args.few_shot, hf_tokenizer=args.hf_tokenizer, output=output,
                     seed=seed, mode=args.mode, max_tokens=args.max_tokens, count=8,
                     round=version + 1, quantization=args.quantization,
+                    date_string=getattr(args, "date_string", CHAT_TEMPLATE_DATE),
                 ))
                 publish_batch(root, batch_id, output, version=version, base_sha=base_sha,
                               adapter_sha=policy["adapter_sha256"], started_at=started_at,
                               finished_at=time.time(), worker=args.worker, sequence=next_sequence)
-            sync(root, args.remote, args.worker, pull=False)
+            sync_actor(root, args, transport, pull=False)
             print(json.dumps(dict(batch=batch_id, behavior_version=version)), flush=True)
             next_sequence += 1
             completed += 1
@@ -82,6 +97,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exchange", type=Path, required=True)
     parser.add_argument("--remote", help="cluster exchange as user@host:/absolute/path")
+    parser.add_argument("--openssh", action="store_true", help="use ssh/scp instead of rsync (default on Windows)")
+    parser.add_argument("--ssh-port", type=int)
+    parser.add_argument("--ssh-identity")
+    parser.add_argument("--date-string", default=CHAT_TEMPLATE_DATE)
     parser.add_argument("--worker", type=int, required=True, help="zero-based worker index")
     parser.add_argument("--workers", type=int, required=True, help="total number of laptop actors")
     parser.add_argument("--tasks-per-shard", type=int, default=4)

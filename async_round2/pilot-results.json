@@ -1,0 +1,60 @@
+{
+  "heldout_tasks": [
+    "T05-06",
+    "T10-06",
+    "T17-06",
+    "T23-06"
+  ],
+  "samples_per_task_per_policy": 16,
+  "seed_bases": [
+    1000042,
+    1010042
+  ],
+  "training_groups": 8,
+  "optimizer_steps": 8,
+  "optimizer_overlap_shards": 0,
+  "policies": {
+    "0": {
+      "pass@1": 0.21875,
+      "pass@8": 0.4967948717948718,
+      "correct": 14,
+      "completions": 64,
+      "adapter_sha256": "5529e2ea953f978e5d364c94fec2e4b14290d752ed6c0ba7e195362559fc8a1a",
+      "wave_sha256": {
+        "policy-0-wave1.jsonl": "4f07813068986d97526a863d940bf43d107c4d7a59b5dcb0a58626be1bb8ac3c",
+        "policy-0-wave2.jsonl": "0d8d8fee440c0f74d479d1f606637323a93c0a821540abf2f110f88ee8bc72a3"
+      }
+    },
+    "2": {
+      "pass@1": 0.28125,
+      "pass@8": 0.499980574980575,
+      "correct": 18,
+      "completions": 64,
+      "adapter_sha256": "dd3c2031461bf2c138285862a31da890a31355d7abb5144efea137779b5dd6e1",
+      "wave_sha256": {
+        "policy-2-wave1.jsonl": "fa4f17f924d6cf41825862880d9502e19bec3683eded1498a620a715c0e33812",
+        "policy-2-wave2.jsonl": "6c50fd997eda532207ae24d11e4dd9b5ff5296b85cd57b8247aa36ace393d510"
+      }
+    }
+  },
+  "updates": {
+    "1": {
+      "groups_by_behavior_policy": {
+        "0": 2
+      },
+      "sequence_ess_fraction_by_lag": {
+        "0": 0.21564354207647157
+      }
+    },
+    "2": {
+      "groups_by_behavior_policy": {
+        "0": 4,
+        "1": 2
+      },
+      "sequence_ess_fraction_by_lag": {
+        "0": 0.3168425030032667,
+        "1": 0.08991969493403164
+      }
+    }
+  }
+}

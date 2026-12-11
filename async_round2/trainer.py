@@ -156,12 +156,12 @@ def train_update(args, parent, staging, batches, *, device_name="cuda"):
     if device.type == "cuda":
         torch.cuda.empty_cache()
 
-    cache = read_json(cache_path)["scores"]
+    cache = read_json(cache_path)["batches"]
     by_lag = defaultdict(list)
     for record, group in batches:
-        record.update(summarize(group, cache, args.cap))
+        record.update(summarize(group, None, args.cap, batches=cache))
         by_lag[record["lag"]].extend(group)
-    lag_metrics = [dict(lag=lag, **summarize(group, cache, args.cap))
+    lag_metrics = [dict(lag=lag, **summarize(group, None, args.cap, batches=cache))
                    for lag, group in sorted(by_lag.items())]
     del cache
 

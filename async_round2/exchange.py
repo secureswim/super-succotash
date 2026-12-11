@@ -1,5 +1,5 @@
 """Immutable policy and rollout directories shared by actors and trainer."""
-import fcntl
+import os
 import hashlib
 import json
 from contextlib import contextmanager
@@ -7,6 +7,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from training.data import load_groups
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 
 def digest(path):
@@ -25,11 +30,15 @@ def write_json(path, data):
 @contextmanager
 def lock(root, name):
     root.mkdir(parents=True, exist_ok=True)
-    with (root / f".{name}.lock").open("a") as stream:
+    with (root / f".{name}.lock").open("a+b") as stream:
         try:
-            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
-            raise RuntimeError(f"{name} is already running in {root}") from error
+            if os.name == "nt":
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            raise RuntimeError(f"Cannot acquire {name} lock in {root}") from error
         yield
 
 
